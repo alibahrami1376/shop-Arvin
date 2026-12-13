@@ -21,7 +21,12 @@ class NoCacheHtmlMiddleware:
         layout_switch = request.GET.get("site") in ("mobile", "desktop") or getattr(
             request, "site_layout_cookie", None
         )
-        response["Vary"] = "Cookie, User-Agent, Sec-CH-UA-Mobile"
+        # HTMX fragments share the full page's URL; without these headers the
+        # browser's Back button can show a cached fragment as the whole page.
+        response["Vary"] = (
+            "Cookie, User-Agent, Sec-CH-UA-Mobile, "
+            "HX-Request, HX-Target, HX-History-Restore-Request"
+        )
         if layout_switch:
             response["Cache-Control"] = "no-cache, no-store, must-revalidate"
             response["Pragma"] = "no-cache"

@@ -36,7 +36,12 @@ class ShopProductListMixin:
     allowed_page_sizes = (12, 15, 18, 24, 30, 36)
 
     def get_template_names(self):
-        if self.request.headers.get("HX-Request") == "true":
+        headers = self.request.headers
+        # On a history-cache miss, htmx re-requests the URL and needs the full page.
+        if (
+            headers.get("HX-Request") == "true"
+            and headers.get("HX-History-Restore-Request") != "true"
+        ):
             return [self.htmx_template_name]
         return [self.template_name]
 
