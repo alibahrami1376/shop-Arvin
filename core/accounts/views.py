@@ -3,6 +3,7 @@ import json
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login
 from django.contrib.auth import views as auth_views
+from django.core.exceptions import ValidationError
 from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
@@ -119,6 +120,12 @@ class RegisterView(FormView):
         context["next"] = stash_auth_next(self.request)
         return context
 
+    def form_invalid(self, form):
+        if form.has_error("otp_code", code="otp_locked"):
+            # The code is dead; drop its timer so the page lets the user resend.
+            self.request.session.pop(REGISTER_OTP_SESSION_EXPIRES, None)
+        return super().form_invalid(form)
+
     def form_valid(self, form):
         otp = form.cleaned_data.get("_otp")
         phone = form.cleaned_data.get("phone_number")
@@ -207,7 +214,10 @@ class WebRegisterSendOTPView(View):
         if User.objects.filter(phone_number=phone).exists():
             return self._error(request, "این شماره موبایل قبلاً ثبت شده است.")
 
-        otp, err = OTPService().create_and_send(phone)
+        try:
+            otp, err = OTPService().create_and_send(phone)
+        except ValidationError as exc:
+            return self._error(request, exc.messages[0], status=429)
         if otp is None:
             return self._error(
                 request,
@@ -256,6 +266,12 @@ class PasswordResetView(FormView):
         context["otp_expires_at"] = self.request.session.get(RESET_OTP_SESSION_EXPIRES)
         context["otp_session_phone"] = session_phone or ""
         return context
+
+    def form_invalid(self, form):
+        if form.has_error("otp_code", code="otp_locked"):
+            # The code is dead; drop its timer so the page lets the user resend.
+            self.request.session.pop(RESET_OTP_SESSION_EXPIRES, None)
+        return super().form_invalid(form)
 
     def form_valid(self, form):
         user = form.cleaned_data["_user"]
@@ -335,7 +351,10 @@ class PasswordResetSendOTPView(View):
         if user is None:
             return self._error(request, "حسابی با این شماره موبایل یافت نشد.")
 
-        otp, err = OTPService().create_and_send(phone, user=user)
+        try:
+            otp, err = OTPService().create_and_send(phone, user=user)
+        except ValidationError as exc:
+            return self._error(request, exc.messages[0], status=429)
         if otp is None:
             return self._error(
                 request,

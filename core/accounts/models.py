@@ -1,3 +1,5 @@
+import secrets
+
 from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 from django.core.exceptions import ValidationError
@@ -235,6 +237,7 @@ class OTPCode(models.Model):
     """کد یک‌بارمصرف برای ثبت‌نام / تأیید موبایل."""
 
     VALIDITY_MINUTES = 5
+    MAX_FAILED_ATTEMPTS = 5
 
     user = models.ForeignKey(
         "User",
@@ -252,6 +255,7 @@ class OTPCode(models.Model):
     code = models.CharField(_("کد"), max_length=6)
     created_at = models.DateTimeField(auto_now_add=True)
     is_used = models.BooleanField(_("استفاده شده"), default=False)
+    failed_attempts = models.PositiveSmallIntegerField(_("تلاش ناموفق"), default=0)
 
     class Meta:
         ordering = ["-created_at"]
@@ -260,9 +264,7 @@ class OTPCode(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.pk and not self.code:
-            import random
-
-            self.code = str(random.randint(100000, 999999))
+            self.code = str(100000 + secrets.randbelow(900000))
         super().save(*args, **kwargs)
 
     def is_valid(self):

@@ -216,8 +216,7 @@ class UserRegistrationForm(forms.Form):
         try:
             cleaned_data["_otp"] = get_valid_otp(phone, otp_code)
         except ValidationError as exc:
-            msg = exc.messages[0] if getattr(exc, "messages", None) else str(exc)
-            raise ValidationError({"otp_code": msg}) from exc
+            raise ValidationError({"otp_code": exc}) from exc
         return cleaned_data
 
 
@@ -337,6 +336,5 @@ class PasswordResetForm(forms.Form):
             cleaned_data["_otp"] = get_valid_otp(phone, otp_code)
             cleaned_data["_user"] = User.objects.get(phone_number=phone)
         except ValidationError as exc:
-            msg = exc.messages[0] if getattr(exc, "messages", None) else str(exc)
-            raise ValidationError({"otp_code": msg}) from exc
+            raise ValidationError({"otp_code": exc}) from exc
         return cleaned_data

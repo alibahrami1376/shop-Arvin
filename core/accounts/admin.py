@@ -90,13 +90,14 @@ class OTPCodeAdmin(admin.ModelAdmin):
         "code",
         "user",
         "is_used",
+        "failed_attempts",
         "is_currently_valid",
         "created_at",
     )
     list_filter = ("is_used", "created_at")
     search_fields = ("mobile", "code", "user__email", "user__phone_number")
     ordering = ("-created_at",)
-    readonly_fields = ("created_at", "is_currently_valid")
+    readonly_fields = ("created_at", "failed_attempts", "is_currently_valid")
     raw_id_fields = ("user",)
     list_select_related = ("user",)
     date_hierarchy = "created_at"
@@ -111,7 +112,7 @@ class OTPCodeAdmin(admin.ModelAdmin):
         (
             "وضعیت",
             {
-                "fields": ("created_at", "is_currently_valid"),
+                "fields": ("created_at", "failed_attempts", "is_currently_valid"),
             },
         ),
     )
