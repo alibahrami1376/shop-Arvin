@@ -15,10 +15,7 @@ from pathlib import Path
 import sentry_sdk
 from decouple import config
 
-sentry_sdk.init(
-    dsn="https://dc8d5b38bc550e2cd0115c37a4eae4c1@sentry.hamravesh.com/10507",
-    send_default_pii=True,
-)
+from core.sentry import keep_only_url
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -31,6 +28,22 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = config("SECRET_KEY")
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config("DEBUG", default=False, cast=bool)
+
+# Error reports must never carry customer data: no cookies, no submitted forms
+# (passwords, OTP codes, phone numbers), no local variables and no log trail.
+SENTRY_OPTIONS = {
+    "dsn": config(
+        "SENTRY_DSN",
+        default="https://dc8d5b38bc550e2cd0115c37a4eae4c1@sentry.hamravesh.com/10507",
+    ),
+    "send_default_pii": False,
+    "max_request_body_size": "never",
+    "include_local_variables": False,
+    "max_breadcrumbs": 0,
+    "before_send": keep_only_url,
+}
+if not DEBUG:
+    sentry_sdk.init(**SENTRY_OPTIONS)
 
 
 ALLOWED_HOSTS = config(
@@ -442,11 +455,17 @@ CSRF_TRUSTED_ORIGINS = config(
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-# HSTS when behind HTTPS (Lighthouse Best Practices). Off in DEBUG.
+# Login and CSRF cookies only travel over HTTPS. Off in DEBUG (local http).
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = config(
+    "COOKIE_SECURE", default=not DEBUG, cast=bool
+)
+
+# HSTS: browsers refuse plain HTTP for this long, and it cannot be undone early.
+# Keep it short until SSL behind the CDN has proven stable, then raise it.
 if not DEBUG:
-    SECURE_HSTS_SECONDS = config("SECURE_HSTS_SECONDS", default=31536000, cast=int)
+    SECURE_HSTS_SECONDS = config("SECURE_HSTS_SECONDS", default=3600, cast=int)
     SECURE_HSTS_INCLUDE_SUBDOMAINS = config(
-        "SECURE_HSTS_INCLUDE_SUBDOMAINS", default=True, cast=bool
+        "SECURE_HSTS_INCLUDE_SUBDOMAINS", default=False, cast=bool
     )
     SECURE_HSTS_PRELOAD = config("SECURE_HSTS_PRELOAD", default=False, cast=bool)
 
