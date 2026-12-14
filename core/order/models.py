@@ -1,4 +1,6 @@
 import secrets
+import uuid
+from pathlib import Path
 
 from django.core.validators import (
     FileExtensionValidator,
@@ -435,6 +437,12 @@ class CheckoutPricingSettings(models.Model):
         return round(subtotal * self.tax_percent / 100)
 
 
+def receipt_upload_path(instance, filename):
+    """Use a random name, so a receipt's address cannot be guessed."""
+    extension = Path(filename).suffix.lower()
+    return f"receipts/card-to-card/{uuid.uuid4().hex}{extension}"
+
+
 class CardToCardReceipt(models.Model):
     order = models.OneToOneField(
         "order.OrderModel",
@@ -449,7 +457,7 @@ class CardToCardReceipt(models.Model):
         max_length=4, blank=True, default="", verbose_name="چهار رقم آخر کارت"
     )
     image = models.ImageField(
-        upload_to="receipts/card-to-card/",
+        upload_to=receipt_upload_path,
         verbose_name="عکس رسید",
         validators=[
             FileExtensionValidator(allowed_extensions=["jpg", "jpeg", "png", "webp"]),

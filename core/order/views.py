@@ -1,11 +1,12 @@
 import json
 import logging
 
+from accounts.models import UserType
 from cart.models import CartModel
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import Http404, HttpResponse, JsonResponse
-from django.shortcuts import redirect, render
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.generic import DetailView, FormView, TemplateView, View
@@ -23,7 +24,7 @@ from payment.services import (
 from payment.zarinpal_client import ZarinPalRequestFailed
 
 from order.forms import CardToCardReceiptForm, CheckOutForm, OrderTrackingForm
-from order.models import OrderModel
+from order.models import CardToCardReceipt, OrderModel
 from order.permissions import HasCustomerAccessPermission
 from order.pricing import get_checkout_pricing_context
 from order.repositories import order_repo
@@ -229,6 +230,31 @@ class CardReceiptConfirmationView(
         context = super().get_context_data(**kwargs)
         context["receipt"] = self.object.card_receipt
         return context
+
+
+class CardReceiptImageView(LoginRequiredMixin, View):
+    """Serve a receipt photo only to the customer who sent it and to admins.
+
+    In production nginx must pass /media/receipts/ to Django (see default.conf);
+    otherwise it serves the file itself and this check never runs.
+    """
+
+    def get(self, request, path, *args, **kwargs):
+        receipts = CardToCardReceipt.objects.all()
+        user = request.user
+        is_admin = user.is_superuser or user.type in (
+            UserType.admin.value,
+            UserType.superuser.value,
+        )
+        if not is_admin:
+            receipts = receipts.filter(order__user=user)
+        receipt = get_object_or_404(receipts, image=f"receipts/{path}")
+        try:
+            response = FileResponse(receipt.image.open("rb"))
+        except FileNotFoundError as exc:
+            raise Http404() from exc
+        response["Cache-Control"] = "private, no-store"
+        return response
 
 
 class BalePaymentInstructionsView(

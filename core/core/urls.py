@@ -5,6 +5,7 @@ from django.contrib.sitemaps.views import index as sitemap_index
 from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path, re_path, reverse
 from django.views.generic import TemplateView
+from order.views import CardReceiptImageView
 from website.pwa_views import ServiceWorkerView, WebAppManifestView
 
 from core.error_views import page_not_found, permission_denied, server_error
@@ -48,6 +49,12 @@ class RobotsTxtView(TemplateView):
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    # Same address as the stored file, so every existing link is checked.
+    path(
+        f"{settings.MEDIA_URL.strip('/')}/receipts/<path:path>",
+        CardReceiptImageView.as_view(),
+        name="card-receipt-image",
+    ),
     path(
         "sitemap.xml",
         sitemap_index,
