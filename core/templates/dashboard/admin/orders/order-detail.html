@@ -61,7 +61,12 @@
                 </td>
                 <td>{{order_item.product.pk}}</td>
                 <td>{{order_item.product.title}}</td>
-                <td>{{order_item.quantity}}</td>
+                <td>
+                  {{order_item.quantity}}
+                  {% if order_item.stock_shortage %}
+                  <span class="d-block small text-danger">کمبود موجودی: {{ order_item.stock_shortage }} عدد</span>
+                  {% endif %}
+                </td>
                 <td class="formatted-price">{{order_item.price}}</td>
               </tr>
               {% endfor %}

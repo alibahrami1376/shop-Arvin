@@ -7,6 +7,7 @@ import logging
 from django.db import transaction
 from django.utils import timezone
 from order.models import OrderModel, OrderStatusType
+from order.services.stock import change_order_status
 
 from .models import PaymentModel, PaymentStatusType
 
@@ -77,8 +78,7 @@ def mark_payment_success(
     locked.save()
 
     if order is not None:
-        order.status = OrderStatusType.success.value
-        order.save(update_fields=["status", "updated_date"])
+        change_order_status(order, OrderStatusType.success.value)
 
     return True
 

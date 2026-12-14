@@ -1,15 +1,34 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import FieldError
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views.generic import DetailView, ListView, View
 from order.models import OrderModel, OrderStatusType
+from order.services.stock import change_order_status, has_stock_shortage
 from payment.models import PaymentStatusType
 
 from dashboard.admin.forms import AdminOrderStatusForm, AdminPaymentStatusForm
 from dashboard.permissions import HasAdminAccessPermission
+
+# The order status that goes with each payment stage the admin can pick.
+_ORDER_STATUS_BY_PAYMENT_STATUS = {
+    PaymentStatusType.awaiting_payment.value: OrderStatusType.pending.value,
+    PaymentStatusType.preparing.value: OrderStatusType.success.value,
+    PaymentStatusType.shipped.value: OrderStatusType.success.value,
+    PaymentStatusType.payment_failed.value: OrderStatusType.failed.value,
+    PaymentStatusType.cancelled.value: OrderStatusType.failed.value,
+}
+
+
+def _warn_on_stock_shortage(request, order):
+    if order.is_successful and has_stock_shortage(order):
+        messages.warning(
+            request,
+            "موجودی انبار برای این سفارش کافی نبود. کمبود هر کالا در جدول مشخص است.",
+        )
 
 
 class AdminOrderListView(LoginRequiredMixin, HasAdminAccessPermission, ListView):
@@ -66,8 +85,9 @@ class AdminOrderChangeStatusView(LoginRequiredMixin, HasAdminAccessPermission, V
         order = get_object_or_404(OrderModel, pk=pk)
         form = AdminOrderStatusForm(request.POST, instance=order)
         if form.is_valid():
-            form.save()
+            change_order_status(order, form.cleaned_data["status"])
             messages.success(request, "وضعیت سفارش به‌روزرسانی شد.")
+            _warn_on_stock_shortage(request, order)
         else:
             messages.error(
                 request,
@@ -94,15 +114,16 @@ class AdminOrderPaymentStatusView(LoginRequiredMixin, HasAdminAccessPermission, 
             instance=order.payment,
         )
         if form.is_valid():
-            payment = form.save()
-            if payment.status in {
-                PaymentStatusType.preparing.value,
-                PaymentStatusType.shipped.value,
-            }:
-                if order.status != OrderStatusType.success.value:
-                    order.status = OrderStatusType.success.value
-                    order.save(update_fields=["status", "updated_date"])
+            with transaction.atomic():
+                payment = form.save()
+                order_status = _ORDER_STATUS_BY_PAYMENT_STATUS[payment.status]
+                if (
+                    form.has_changed()
+                    or order_status == OrderStatusType.success.value
+                ):
+                    change_order_status(order, order_status)
             messages.success(request, "مرحلهٔ پرداخت و ارسال به‌روزرسانی شد.")
+            _warn_on_stock_shortage(request, order)
         else:
             messages.error(
                 request,

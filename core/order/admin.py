@@ -10,6 +10,7 @@ from .models import (
     Province,
     UserAddressModel,
 )
+from .services.stock import change_order_status
 
 # Register your models here.
 
@@ -67,10 +68,27 @@ class OrderModelAdmin(admin.ModelAdmin):
     readonly_fields = ("tracking_code",)
     inlines = (CardToCardReceiptInline,)
 
+    def save_model(self, request, obj, form, change):
+        if not change or "status" not in form.changed_data:
+            super().save_model(request, obj, form, change)
+            return
+        new_status = obj.status
+        obj.status = form.initial["status"]
+        super().save_model(request, obj, form, change)
+        change_order_status(obj, new_status)
+
 
 @admin.register(OrderItemModel)
 class OrderItemModelAdmin(admin.ModelAdmin):
-    list_display = ("id", "order", "product", "quantity", "price", "created_date")
+    list_display = (
+        "id",
+        "order",
+        "product",
+        "quantity",
+        "stock_deducted",
+        "price",
+        "created_date",
+    )
 
 
 @admin.register(CouponModel)

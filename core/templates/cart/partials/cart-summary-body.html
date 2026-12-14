@@ -60,6 +60,11 @@
                                 <div class="col-sm-4">
                                     <div class="row">
                                         <div class="col-auto">
+                                            {% if item.exceeds_stock %}
+                                            <p class="small text-danger mb-2">
+                                                {% if item.product_obj.stock %}فقط {{ item.product_obj.stock }} عدد موجود است{% else %}ناموجود{% endif %}
+                                            </p>
+                                            {% endif %}
                                             <div class="d-flex align-items-center">
                                                 <span class="h6 ms-3">تعداد:</span>
                                                 <!-- Select -->
@@ -70,6 +75,9 @@
                                                     hx-target="#cart-summary-root"
                                                     hx-swap="outerHTML"
                                                     hx-vals='{"product_id": "{{ item.product_id }}"}'>
+                                                    {% if item.exceeds_stock %}
+                                                    <option selected disabled>{{ item.quantity }}</option>
+                                                    {% endif %}
                                                     {% with ''|center:item.product_obj.stock as range %}
                                                     {% for _ in range %}
                                                     <option value="{{ forloop.counter }}"

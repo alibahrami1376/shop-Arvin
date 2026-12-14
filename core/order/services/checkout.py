@@ -5,6 +5,7 @@ from payment.models import PaymentMethodSettings
 from order.pricing import apply_pricing_to_order, get_checkout_pricing_context
 from order.repositories import location_repo, order_repo
 from order.services.payment import PaymentService
+from order.services.stock import ensure_cart_in_stock
 from order.shipping import FREIGHT_NOTES_PLACEHOLDER
 
 
@@ -22,6 +23,7 @@ class CheckoutService:
     def place_order(self, *, user, cleaned_data, cart, session) -> str:
         coupon = cleaned_data["coupon"]
         payment_method = cleaned_data["payment_method"]
+        ensure_cart_in_stock(cart)
 
         with transaction.atomic():
             order = self.order_repo.create(

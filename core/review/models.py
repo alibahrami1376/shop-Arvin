@@ -45,4 +45,4 @@ def calculate_avg_review(sender,instance,created,**kwargs):
         product = instance.product
         average_rating = ReviewModel.objects.filter(product=product, status=ReviewStatusType.accepted).aggregate(Avg('rate'))['rate__avg']
         product.avg_rate = round(average_rating,1)
-        product.save()
+        product.save(update_fields=["avg_rate", "updated_date"])

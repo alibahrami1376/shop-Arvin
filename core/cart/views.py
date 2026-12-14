@@ -37,17 +37,46 @@ def _htmx_cart_badges_response(
     return response
 
 
+def _parse_quantity(value) -> int:
+    try:
+        return max(1, int(value))
+    except (TypeError, ValueError):
+        return 1
+
+
+def _get_published_product(product_id) -> ProductModel | None:
+    try:
+        return ProductModel.objects.filter(
+            id=product_id, status=ProductStatusType.publish.value
+        ).first()
+    except (TypeError, ValueError):
+        return None
+
+
+def _stock_error_toast(product: ProductModel) -> dict:
+    if product.stock:
+        text = f"فقط {product.stock} عدد از این محصول موجود است"
+    else:
+        text = "این محصول ناموجود است"
+    return {
+        "text": text,
+        "className": "error",
+        "background": "#c62828",
+        "duration": 3000,
+    }
+
+
 class SessionAddProductView(View):
     def post(self, request, *args, **kwargs):
         cart = CartSession(request.session)
         product_id = request.POST.get("product_id")
-        quantity = request.POST.get("quantity", 1)
-        if (
-            product_id
-            and ProductModel.objects.filter(
-                id=product_id, status=ProductStatusType.publish.value
-            ).exists()
-        ):
+        quantity = _parse_quantity(request.POST.get("quantity", 1))
+        product = _get_published_product(product_id) if product_id else None
+        if product is not None:
+            if cart.get_product_quantity(product_id) + quantity > product.stock:
+                return _htmx_cart_badges_response(
+                    request, cart, toast=_stock_error_toast(product)
+                )
             cart.add_product(str(product_id), quantity)
         if request.user.is_authenticated:
             cart.persist_to_db(request.user)
@@ -79,8 +108,11 @@ class SessionUpdateProductQuantityView(View):
         cart = CartSession(request.session)
         product_id = request.POST.get("product_id")
         quantity = request.POST.get("quantity")
-        if product_id and quantity:
-            cart.update_product_quantity(product_id, quantity)
+        product = _get_published_product(product_id) if product_id else None
+        if product is not None and quantity and product.stock:
+            cart.update_product_quantity(
+                product_id, min(_parse_quantity(quantity), product.stock)
+            )
         if request.user.is_authenticated:
             cart.persist_to_db(request.user)
         return _htmx_cart_summary_response(request, cart)

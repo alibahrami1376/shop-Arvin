@@ -49,6 +49,13 @@ class CartSession:
             return
         self.save()
 
+    def get_product_quantity(self, product_id):
+        product_id = self._pid(product_id)
+        for item in self._cart["items"]:
+            if product_id == item["product_id"]:
+                return item["quantity"]
+        return 0
+
     def remove_product(self, product_id):
         product_id = self._pid(product_id)
         for item in self._cart["items"]:
@@ -95,6 +102,7 @@ class CartSession:
                     "quantity": item["quantity"],
                     "product_obj": product_obj,
                     "total_price": item["quantity"] * product_obj.get_price(),
+                    "exceeds_stock": item["quantity"] > product_obj.stock,
                 }
             )
         return cart_items

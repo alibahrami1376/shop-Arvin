@@ -358,12 +358,25 @@ class OrderItemModel(models.Model):
     product = models.ForeignKey("shop.ProductModel", on_delete=models.PROTECT)
     quantity = models.PositiveIntegerField(default=0)
     price = models.DecimalField(default=0, max_digits=10, decimal_places=0)
+    # None: stock was not touched for this item (unpaid, cancelled or older order).
+    stock_deducted = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name="تعداد کسرشده از موجودی",
+    )
 
     created_date = models.DateTimeField(auto_now_add=True)
     updated_date = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"{self.product.title} - {self.order.tracking_code}"
+
+    @property
+    def stock_shortage(self) -> int:
+        if self.stock_deducted is None:
+            return 0
+        return max(0, self.quantity - self.stock_deducted)
 
 
 class CheckoutPricingSettings(models.Model):

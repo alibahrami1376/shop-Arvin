@@ -33,6 +33,11 @@
                 </div>
             </div>
 
+            {% if item.exceeds_stock %}
+            <p class="small text-danger mb-2">
+                {% if item.product_obj.stock %}فقط {{ item.product_obj.stock }} عدد موجود است{% else %}ناموجود{% endif %}
+            </p>
+            {% endif %}
             <div class="cart-item__actions">
                 <div class="cart-item__qty">
                     <label class="cart-item__qty-label" for="cart-qty-{{ item.product_id }}">تعداد</label>
@@ -44,6 +49,9 @@
                         hx-target="#cart-summary-root"
                         hx-swap="outerHTML"
                         hx-vals='{"product_id": "{{ item.product_id }}"}'>
+                        {% if item.exceeds_stock %}
+                        <option selected disabled>{{ item.quantity }}</option>
+                        {% endif %}
                         {% with ''|center:item.product_obj.stock as range %}
                         {% for _ in range %}
                         <option value="{{ forloop.counter }}"{% if forloop.counter == item.quantity %} selected{% endif %}>{{ forloop.counter }}</option>

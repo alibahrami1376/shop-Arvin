@@ -27,7 +27,12 @@ from order.models import OrderModel
 from order.permissions import HasCustomerAccessPermission
 from order.pricing import get_checkout_pricing_context
 from order.repositories import order_repo
-from order.services import CouponValidationError, checkout_service, coupon_service
+from order.services import (
+    CouponValidationError,
+    InsufficientStockError,
+    checkout_service,
+    coupon_service,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +60,9 @@ class OrderCheckOutView(LoginRequiredMixin, HasCustomerAccessPermission, FormVie
         except ZarinPalRequestFailed as exc:
             messages.error(self.request, str(exc))
             return redirect(reverse_lazy("order:checkout"))
+        except InsufficientStockError as exc:
+            messages.error(self.request, exc.message)
+            return redirect(reverse_lazy("cart:cart-summary"))
         return redirect(redirect_url)
 
     def form_invalid(self, form):

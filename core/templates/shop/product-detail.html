@@ -110,12 +110,16 @@
                     <button type="button" class="js-plus pdp-mobile__qty-btn" aria-label="افزایش تعداد">+</button>
                 </div>
             </div>
+            {% if object.stock %}
             <button type="button"
                 class="btn btn-primary pdp-mobile__cart-btn"
                 onclick="addToCart('{{ object.id }}', (parseInt(document.querySelector('.js-quantity-counter .js-result').value, 10) || 1))">
                 <i class="bi-bag-plus" aria-hidden="true"></i>
                 افزودن به سبد خرید
             </button>
+            {% else %}
+            <button type="button" class="btn btn-secondary pdp-mobile__cart-btn" disabled>ناموجود</button>
+            {% endif %}
         </div>
     </div>
 
@@ -321,10 +325,14 @@
             </div>
 
             <div class="d-grid mb-4">
+                {% if object.stock %}
                 <button type="button" class="btn btn-primary btntransition"
                     onclick="addToCart('{{ object.id }}', (parseInt(document.querySelector('.js-quantity-counter .js-result').value, 10) || 1))">
                     افزودن به سبد خرید
                 </button>
+                {% else %}
+                <button type="button" class="btn btn-secondary" disabled>ناموجود</button>
+                {% endif %}
             </div>
         </div>
     </div>
