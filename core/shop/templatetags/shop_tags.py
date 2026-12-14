@@ -72,12 +72,13 @@ def show_home_product_strip(
 @register.inclusion_tag("includes/similar-products.html", takes_context=True)
 def show_similar_products(context, product):
     request = context.get("request")
-    product_categories = product.category.all()
+    category_ids = [category.pk for category in product.category.all()]
     similar_prodcuts = (
         ProductModel.objects.filter(
             status=ProductStatusType.publish.value,
-            category__in=product_categories,
+            category__in=category_ids,
         )
+        .prefetch_related("category")
         .distinct()
         .exclude(id=product.id)
         .order_by("-created_date")[:4]

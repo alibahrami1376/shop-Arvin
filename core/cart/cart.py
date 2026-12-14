@@ -5,7 +5,8 @@ from cart.models import CartModel, CartItemModel
 class CartSession:
     def __init__(self, session):
         self.session = session
-        self._cart = self.session.setdefault("cart", {"items": []})
+        # Reading must not write: an empty cart would store a session per visit.
+        self._cart = self.session.get("cart") or {"items": []}
         self._normalize_item_product_ids()
 
     def _normalize_item_product_ids(self):

@@ -57,9 +57,12 @@ class ProductCategoryModel(models.Model):
     def get_self_and_descendant_ids(self):
         if not self.pk:
             return []
+        children = {}
+        for pk, parent_id in type(self).objects.values_list("pk", "parent_id"):
+            children.setdefault(parent_id, []).append(pk)
         ids = [self.pk]
-        for child in self.children.all():
-            ids.extend(child.get_self_and_descendant_ids())
+        for pk in ids:  # grows while looping, so every level is visited
+            ids.extend(children.get(pk, []))
         return ids
 
     def get_indented_title(self, prefix="— "):
@@ -74,10 +77,15 @@ class ProductCategoryModel(models.Model):
 
     @classmethod
     def get_tree_ordered(cls):
+        """All categories in tree order, loaded with a single query."""
+        children = {}
+        for category in cls.objects.order_by("title"):
+            children.setdefault(category.parent_id, []).append(category)
         result = []
 
         def walk(parent=None):
-            for category in cls.objects.filter(parent=parent).order_by("title"):
+            for category in children.get(parent.pk if parent else None, []):
+                category.parent = parent  # spares get_indented_title a query
                 result.append(category)
                 walk(category)
 

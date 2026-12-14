@@ -157,6 +157,9 @@ DATABASES = {
         "PASSWORD": config("PGDB_PASSWORD"),
         "HOST": config("PGDB_HOST", default="postgres"),
         "PORT": config("PGDB_PORT", default="5432"),
+        # Reuse the connection instead of opening one for every request.
+        "CONN_MAX_AGE": config("PGDB_CONN_MAX_AGE", default=60, cast=int),
+        "CONN_HEALTH_CHECKS": True,
     }
 }
 # Password validation
@@ -475,7 +478,7 @@ CACHES = {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
         "LOCATION": "arvin-default",
         "TIMEOUT": 300,
-        "OPTIONS": {"MAX_ENTRIES": 500},
+        "OPTIONS": {"MAX_ENTRIES": 2000},
     }
 }
 USER_AGENTS_CACHE = "default"

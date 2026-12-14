@@ -1,5 +1,6 @@
 import json
 import re
+from collections import Counter
 
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -56,7 +57,9 @@ class ShopProductListMixin:
         return self.paginate_by
 
     def get_published_queryset(self):
-        return ProductModel.objects.filter(status=ProductStatusType.publish.value)
+        return ProductModel.objects.filter(
+            status=ProductStatusType.publish.value
+        ).prefetch_related("category")
 
     def apply_common_filters(self, queryset):
         if search_q := self.request.GET.get("q"):
@@ -73,7 +76,7 @@ class ShopProductListMixin:
         return queryset
 
     def get_list_context_data(self, context):
-        context["total_items"] = self.get_queryset().count()
+        context["total_items"] = context["paginator"].count
         context["wishlist_items"] = (
             WishlistProductModel.objects.filter(user=self.request.user).values_list(
                 "product__id", flat=True
@@ -172,37 +175,30 @@ class ShopProductCategoryView(ShopProductListMixin, SiteMetadataMixin, ListView)
 
 class ShopProductDetailView(ObjectMetadataMixin, DetailView):
     template_name = "shop/product-detail.html"
-    queryset = ProductModel.objects.filter(status=ProductStatusType.publish.value)
+    queryset = ProductModel.objects.filter(
+        status=ProductStatusType.publish.value
+    ).prefetch_related("category", "tags", "product_images")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        product = self.get_object()
-        reviews = ReviewModel.objects.filter(
-            product=product, status=ReviewStatusType.accepted.value
-        ).select_related("user", "user__user_profile")
+        product = self.object
+        # The page lists every review, so count the loaded rows in Python.
+        reviews = list(
+            ReviewModel.objects.filter(
+                product=product, status=ReviewStatusType.accepted.value
+            ).select_related("user", "user__user_profile")
+        )
+        rates = Counter(review.rate for review in reviews)
         context["reviews"] = reviews
-        total_reviews_count = reviews.count()
-        context["reviews_count"] = {
-            f"rate_{rate}": reviews.filter(rate=rate).count() for rate in range(1, 6)
+        context["reviews_count"] = {f"rate_{rate}": rates[rate] for rate in range(1, 6)}
+        context["reviews_avg"] = {
+            f"rate_{rate}": round(rates[rate] / len(reviews) * 100, 2) if reviews else 0
+            for rate in range(1, 6)
         }
-        if total_reviews_count != 0:
-            context["reviews_avg"] = {
-                f"rate_{rate}": round(
-                    (reviews.filter(rate=rate).count() / total_reviews_count) * 100, 2
-                )
-                for rate in range(1, 6)
-            }
-        else:
-            context["reviews_avg"] = {f"rate_{rate}": 0 for rate in range(1, 6)}
         items = breadcrumb_for_product(product)
         context["breadcrumb_items"] = items
         context["breadcrumb_json_ld"] = breadcrumb_json_ld(items)
         return context
-
-    def get_object(self, queryset=None):
-        obj = super().get_object(queryset)
-        obj.product_images.prefetch_related()
-        return obj
 
 
 def product_detail_legacy_redirect(request, slug):
