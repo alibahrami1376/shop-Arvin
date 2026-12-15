@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import sentry_sdk
 from django.conf import settings
-from django.test import Client, TestCase
+from django.test import Client, SimpleTestCase, TestCase
 from sentry_sdk.transport import Transport
 
 from core.sentry import keep_only_url
@@ -55,3 +55,39 @@ class SentryPrivacyTests(TestCase):
         }
         self.assertEqual(keep_only_url(event, {})["request"], request)
         self.assertEqual(keep_only_url({"message": "m"}, {}), {"message": "m"})
+
+
+class FillToAspectTests(SimpleTestCase):
+    """Product photos of any shape become 3:4 without losing any part."""
+
+    def fill(self, size, mode="RGB"):
+        from PIL import Image
+
+        from core.image_processors import FillToAspect
+
+        img = Image.new(mode, size, "red")
+        return img, FillToAspect(3, 4).process(img)
+
+    def test_square_photo_is_padded_above_and_below(self):
+        img, result = self.fill((1080, 1080))
+
+        self.assertEqual(result.size, (1080, 1440))
+        # The photo itself sits untouched in the middle.
+        middle = result.crop((0, 200, 1080, 1240))
+        self.assertEqual(middle.getcolors(), [(1080 * 1040, (255, 0, 0))])
+
+    def test_tall_photo_is_padded_left_and_right(self):
+        _, result = self.fill((600, 1200))
+
+        self.assertEqual(result.size, (900, 1200))
+
+    def test_photo_already_three_by_four_is_left_alone(self):
+        img, result = self.fill((1080, 1440))
+
+        self.assertIs(result, img)
+
+    def test_transparent_photo_stays_transparent(self):
+        _, result = self.fill((400, 400), mode="RGBA")
+
+        self.assertEqual(result.mode, "RGBA")
+        self.assertEqual(result.size, (400, 533))

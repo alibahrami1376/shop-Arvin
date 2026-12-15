@@ -115,6 +115,10 @@ class AdminProductEditView(
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["image_form"] = ProductImageForm()
+        image = self.object.image
+        # Names starting with "/" are the placeholder default, not an upload.
+        has_upload = image and not image.name.startswith("/")
+        context["crop_source_url"] = image.url if has_upload else ""
         return context
 
     def get_object(self, queryset=None):

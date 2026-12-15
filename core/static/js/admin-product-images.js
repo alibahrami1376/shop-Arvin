@@ -17,9 +17,17 @@
     var statusEl = document.querySelector(opts.statusSelector);
     var previewImg = document.querySelector(opts.previewSelector);
     var previewEmpty = document.querySelector(opts.previewEmptySelector);
+    var existingBtn = document.querySelector(opts.existingSelector);
+    var missingEl = document.querySelector(opts.missingSelector);
     var cropper = null;
 
-    if (!sourceInput || !cropInput || !stage || !img || typeof Cropper === "undefined") {
+    if (!sourceInput || !cropInput || !stage || !img) {
+      return;
+    }
+    if (typeof Cropper === "undefined") {
+      // The crop library comes from another site; say so instead of failing silently.
+      if (missingEl) missingEl.hidden = false;
+      if (existingBtn) existingBtn.disabled = true;
       return;
     }
 
@@ -34,16 +42,9 @@
       if (statusEl) statusEl.textContent = text || "";
     }
 
-    sourceInput.addEventListener("change", function () {
-      var file = sourceInput.files && sourceInput.files[0];
+    function startCropper(url) {
       destroyCropper();
       cropInput.value = "";
-      if (!file) {
-        stage.hidden = true;
-        setStatus("");
-        return;
-      }
-      var url = fileToURL(file);
       img.src = url;
       stage.hidden = false;
       setStatus("محدوده برش را انتخاب کنید (اختیاری)، سپس «اعمال برش» را بزنید.");
@@ -54,6 +55,27 @@
         background: false,
         responsive: true,
       });
+    }
+
+    if (existingBtn) {
+      existingBtn.addEventListener("click", function () {
+        // The saved original, so a new crop never starts from an old crop.
+        startCropper(existingBtn.getAttribute("data-src"));
+        stage.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    }
+
+    sourceInput.addEventListener("change", function () {
+      var file = sourceInput.files && sourceInput.files[0];
+      if (!file) {
+        destroyCropper();
+        cropInput.value = "";
+        stage.hidden = true;
+        setStatus("");
+        return;
+      }
+      var url = fileToURL(file);
+      startCropper(url);
       if (previewImg) {
         previewImg.src = url;
         previewImg.hidden = false;
@@ -195,6 +217,8 @@
       statusSelector: "#js-crop-detail-status",
       previewSelector: "#js-preview-detail-img",
       previewEmptySelector: "#js-preview-detail-empty",
+      existingSelector: "#js-crop-existing",
+      missingSelector: "#js-crop-missing",
       aspectRatio: 3 / 4,
       outputWidth: 1080,
       outputHeight: 1440,

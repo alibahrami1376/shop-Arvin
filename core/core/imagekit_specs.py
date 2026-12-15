@@ -3,12 +3,14 @@
 from imagekit.models import ImageSpecField
 from imagekit.processors import ResizeToFill, ResizeToFit
 
+from core.image_processors import FillToAspect
+
 
 def product_card_image(source="image"):
-    """List / home card — portrait 3:4 max 1080×1440, keep ratio (no crop)."""
+    """List / home card — 3:4, 1080×1440; other shapes are padded, never cut."""
     return ImageSpecField(
         source=source,
-        processors=[ResizeToFit(1080, 1440)],
+        processors=[ResizeToFit(1080, 1440), FillToAspect(3, 4)],
         format="WEBP",
         options={"quality": 82},
     )
@@ -18,17 +20,17 @@ def product_card_image_mobile(source="image"):
     """Mobile home/grid cards — ~540×720 (3:4), enough for 2-col phones."""
     return ImageSpecField(
         source=source,
-        processors=[ResizeToFit(540, 720)],
+        processors=[ResizeToFit(540, 720), FillToAspect(3, 4)],
         format="WEBP",
         options={"quality": 78},
     )
 
 
 def product_detail_image(source="image"):
-    """PDP main gallery — fit inside 1080×1440 (3:4), keep ratio, no crop."""
+    """PDP main gallery — 3:4, 1080×1440; other shapes are padded, never cut."""
     return ImageSpecField(
         source=source,
-        processors=[ResizeToFit(1080, 1440)],
+        processors=[ResizeToFit(1080, 1440), FillToAspect(3, 4)],
         format="WEBP",
         options={"quality": 85},
     )
@@ -45,10 +47,10 @@ def blog_gallery_image(source="file"):
 
 
 def product_thumb_image(source="image"):
-    """Cart / order / wishlist thumbnail — portrait 3:4, no crop."""
+    """Cart / order / wishlist thumbnail — 3:4, padded, never cut."""
     return ImageSpecField(
         source=source,
-        processors=[ResizeToFit(90, 120)],
+        processors=[ResizeToFit(90, 120), FillToAspect(3, 4)],
         format="WEBP",
         options={"quality": 78},
     )

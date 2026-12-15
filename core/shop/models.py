@@ -166,12 +166,15 @@ class ProductModel(ModelMeta, models.Model):
     image_card = product_card_image("image")
     image_card_from_upload = product_card_image("card_image")
     image_card_from_crop = product_card_image("card_image_crop")
+    image_card_from_image_crop = product_card_image("image_crop")
     image_card_mobile = product_card_image_mobile("image")
     image_card_mobile_from_upload = product_card_image_mobile("card_image")
     image_card_mobile_from_crop = product_card_image_mobile("card_image_crop")
+    image_card_mobile_from_image_crop = product_card_image_mobile("image_crop")
     image_detail = product_detail_image("image")
     image_detail_from_crop = product_detail_image("image_crop")
     image_thumb = product_thumb_image("image")
+    image_thumb_from_crop = product_thumb_image("image_crop")
     description = models.TextField()
     brief_description = models.TextField(null=True, blank=True)
 
@@ -292,11 +295,13 @@ class ProductModel(ModelMeta, models.Model):
 
     @property
     def image_card_url(self):
-        """Card: dedicated crop → dedicated upload → main image (no forced crop)."""
+        """Card: card crop → card upload → admin crop → main image."""
         if self.card_image_crop:
             return safe_imagekit_url(self, "image_card_from_crop", "card_image_crop")
         if self.card_image:
             return safe_imagekit_url(self, "image_card_from_upload", "card_image")
+        if self.image_crop:
+            return safe_imagekit_url(self, "image_card_from_image_crop", "image_crop")
         return safe_imagekit_url(self, "image_card", "image")
 
     @property
@@ -310,6 +315,10 @@ class ProductModel(ModelMeta, models.Model):
             return safe_imagekit_url(
                 self, "image_card_mobile_from_upload", "card_image"
             )
+        if self.image_crop:
+            return safe_imagekit_url(
+                self, "image_card_mobile_from_image_crop", "image_crop"
+            )
         return safe_imagekit_url(self, "image_card_mobile", "image")
 
     @property
@@ -321,6 +330,8 @@ class ProductModel(ModelMeta, models.Model):
 
     @property
     def image_thumb_url(self):
+        if self.image_crop:
+            return safe_imagekit_url(self, "image_thumb_from_crop", "image_crop")
         return safe_imagekit_url(self, "image_thumb", "image")
 
     def get_image_alt(self):

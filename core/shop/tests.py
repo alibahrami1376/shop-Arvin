@@ -1,12 +1,17 @@
+import io
+import shutil
+import tempfile
 from unittest.mock import Mock
 
-from accounts.models import User
+from accounts.models import User, UserType
 from django.contrib.sessions.models import Session
 from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from PIL import Image
 from review.models import ReviewModel, ReviewStatusType
 
 from shop.image_urls import safe_imagekit_url
@@ -203,3 +208,84 @@ class ImageUrlCacheTests(TestCase):
         url = safe_imagekit_url(self.instance, "image_card")
 
         self.assertEqual(url, "/media/CACHE/b.webp")
+
+
+def jpeg(name, size, color):
+    buffer = io.BytesIO()
+    Image.new("RGB", size, color).save(buffer, "JPEG")
+    return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/jpeg")
+
+
+class ProductCropTests(TestCase):
+    """The admin crop must reach every place the product picture is shown."""
+
+    def setUp(self):
+        media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, media, ignore_errors=True)
+        self.enterContext(override_settings(MEDIA_ROOT=media))
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.media = media
+        self.admin = User.objects.create(
+            email="admin@example.com", type=UserType.admin.value
+        )
+        self.product = ProductModel.objects.create(
+            user=self.admin,
+            title="seat",
+            slug="seat",
+            description="text",
+            status=ProductStatusType.publish.value,
+            image=jpeg("square.jpg", (600, 600), "red"),
+        )
+
+    def color_of(self, url):
+        path = f"{self.media}/{url.removeprefix('/media/')}"
+        with Image.open(path) as img:
+            return img.size, img.convert("RGB").getpixel((img.width // 2, 5))
+
+    def test_without_crop_every_picture_is_three_by_four(self):
+        for url in (
+            self.product.image_card_url,
+            self.product.image_card_mobile_url,
+            self.product.image_detail_url,
+            self.product.image_thumb_url,
+        ):
+            with self.subTest(url=url):
+                (width, height), _ = self.color_of(url)
+                self.assertAlmostEqual(width / height, 3 / 4, places=2)
+
+    def test_crop_is_used_on_cards_detail_and_thumbnail(self):
+        self.product.image_crop = jpeg("crop.jpg", (300, 400), "blue")
+        self.product.save()
+        cache.clear()
+
+        for url in (
+            self.product.image_card_url,
+            self.product.image_card_mobile_url,
+            self.product.image_detail_url,
+            self.product.image_thumb_url,
+        ):
+            with self.subTest(url=url):
+                _, (red, _, blue) = self.color_of(url)
+                self.assertGreater(blue, 200)
+                self.assertLess(red, 50)
+
+    def test_edit_page_offers_to_crop_the_saved_original(self):
+        self.client.force_login(self.admin)
+        url = reverse("dashboard:admin:product-edit", kwargs={"pk": self.product.pk})
+
+        response = self.client.get(url)
+
+        self.assertContains(response, 'id="js-crop-existing"')
+        self.assertContains(response, f'data-src="{self.product.image.url}"')
+
+    def test_edit_page_hides_the_button_without_an_upload(self):
+        ProductModel.objects.filter(pk=self.product.pk).update(
+            image="/default/product-image.png"
+        )
+        self.client.force_login(self.admin)
+        url = reverse("dashboard:admin:product-edit", kwargs={"pk": self.product.pk})
+
+        response = self.client.get(url)
+
+        self.assertNotContains(response, 'id="js-crop-existing"')
