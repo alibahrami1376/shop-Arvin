@@ -26,6 +26,16 @@ def product_card_image_mobile(source="image"):
     )
 
 
+def product_card_image_small(source="image"):
+    """Small card — 360×480 (3:4) for narrow phone grids; padded, never cut."""
+    return ImageSpecField(
+        source=source,
+        processors=[ResizeToFit(360, 480), FillToAspect(3, 4)],
+        format="WEBP",
+        options={"quality": 76},
+    )
+
+
 def product_detail_image(source="image"):
     """PDP main gallery — 3:4, 1080×1440; other shapes are padded, never cut."""
     return ImageSpecField(
@@ -91,6 +101,16 @@ def blog_hero_image(source="image"):
 # shape are cropped from the centre to fit.
 BANNER_SIZE = (1920, 800)
 BANNER_MOBILE_SIZE = (824, 343)
+
+
+def site_logo_small_image(source="logo"):
+    """Header/footer logo — shown at most ~54×60, so 120×133 covers 2× screens."""
+    return ImageSpecField(
+        source=source,
+        processors=[ResizeToFit(120, 133)],
+        format="WEBP",
+        options={"quality": 90},
+    )
 
 
 def banner_display_image(source="image"):

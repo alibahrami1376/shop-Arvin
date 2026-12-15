@@ -310,21 +310,14 @@ body.device-mobile .home-services-pagination {
     margin: 0;
 }
 
+/* Dot look only; the 24×24 tap area is set in styles.css. */
 body.device-mobile .home-services-pagination .swiper-pagination-bullet {
-    width: 8px;
-    height: 8px;
-    background: rgba(0, 0, 0, 0.18);
-    opacity: 1;
-    margin: 0 4px !important;
-    border-radius: 50%;
-    transform: scaleX(1);
-    transition: transform 0.25s ease, background-color 0.25s ease, opacity 0.25s ease;
+    --dot-size: 8px;
 }
 
-body.device-mobile .home-services-pagination .swiper-pagination-bullet-active {
+body.device-mobile .home-services-pagination .swiper-pagination-bullet-active::before {
     background: var(--color-soft-rose-gold, #e6b422);
-    transform: scaleX(2.4);
-    border-radius: 50%;
+    transform: translate(-50%, -50%) scaleX(2.4);
 }
 
 /* دنبال چی می‌گردی */
@@ -406,15 +399,12 @@ body.device-mobile .home-product-strip-pagination {
     bottom: 0 !important;
 }
 
+/* Dot look only; the 24×24 tap area is set in styles.css. */
 body.device-mobile .home-product-strip-pagination .swiper-pagination-bullet {
-    width: 7px;
-    height: 7px;
-    background: rgba(0, 0, 0, 0.18);
-    opacity: 1;
-    margin: 0 4px !important;
+    --dot-size: 7px;
 }
 
-body.device-mobile .home-product-strip-pagination .swiper-pagination-bullet-active {
+body.device-mobile .home-product-strip-pagination .swiper-pagination-bullet-active::before {
     width: 18px;
     border-radius: 4px;
     background: var(--color-soft-rose-gold, #e6b422);

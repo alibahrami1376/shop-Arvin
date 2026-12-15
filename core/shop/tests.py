@@ -253,6 +253,7 @@ class ProductCropTests(TestCase):
         for url in (
             self.product.image_card_url,
             self.product.image_card_mobile_url,
+            self.product.image_card_small_url,
             self.product.image_detail_url,
             self.product.image_thumb_url,
         ):
@@ -268,6 +269,7 @@ class ProductCropTests(TestCase):
         for url in (
             self.product.image_card_url,
             self.product.image_card_mobile_url,
+            self.product.image_card_small_url,
             self.product.image_detail_url,
             self.product.image_thumb_url,
         ):
@@ -275,6 +277,35 @@ class ProductCropTests(TestCase):
                 _, (red, _, blue) = self.color_of(url)
                 self.assertGreater(blue, 200)
                 self.assertLess(red, 50)
+
+    def test_card_srcset_offers_three_sizes(self):
+        sizes = {}
+        for part in self.product.image_card_srcset.split(", "):
+            url, width = part.split(" ")
+            sizes[width] = self.color_of(url)[0]
+
+        self.assertEqual(
+            sizes, {"360w": (360, 480), "540w": (540, 720), "1080w": (1080, 1440)}
+        )
+
+    def test_card_crop_wins_for_every_card_size(self):
+        self.product.card_image_crop = jpeg("card.jpg", (300, 400), "blue")
+        self.product.save()
+        cache.clear()
+
+        for part in self.product.image_card_srcset.split(", "):
+            url = part.split(" ")[0]
+            with self.subTest(url=url):
+                _, (red, _, blue) = self.color_of(url)
+                self.assertGreater(blue, 200)
+                self.assertLess(red, 50)
+
+    def test_shop_list_cards_let_the_browser_pick_a_size(self):
+        response = self.client.get(reverse("shop:product-grid"))
+
+        self.assertContains(response, 'srcset="')
+        self.assertContains(response, " 360w, ")
+        self.assertContains(response, 'sizes="(max-width: 767px) calc(50vw - 14px)')
 
     def test_edit_page_offers_to_crop_the_saved_original(self):
         self.client.force_login(self.admin)

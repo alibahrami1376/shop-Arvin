@@ -7,7 +7,7 @@
         {% for similar_prodcut in similar_prodcuts %}
         <article class="similar-products__card position-relative">
             <div class="similar-products__media">
-                <img src="{{ similar_prodcut.image_card_url }}" alt="{{ similar_prodcut.get_image_alt }}" loading="lazy" fetchpriority="low" decoding="async">
+                <img src="{{ similar_prodcut.image_card_url }}" srcset="{{ similar_prodcut.image_card_srcset }}" sizes="(max-width: 767px) calc(50vw - 14px), (max-width: 1199px) 22vw, 310px" alt="{{ similar_prodcut.get_image_alt }}" loading="lazy" fetchpriority="low" decoding="async">
             </div>
             <div class="similar-products__body">
                 {% if similar_prodcut.category.all %}

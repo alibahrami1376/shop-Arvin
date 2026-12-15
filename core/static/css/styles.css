@@ -1440,7 +1440,8 @@ footer {
     margin-top: var(--spacing-xl);
 }
 
-footer h5 {
+footer h5,
+footer .site-footer__title {
     color: var(--text-dark);
     font-weight: 500;
     margin-bottom: var(--spacing-sm);
@@ -2564,21 +2565,44 @@ a:hover {
     z-index: 10 !important;
 }
 
-.banner-pagination .swiper-pagination-bullet {
-    width: 12px !important;
-    height: 12px !important;
-    background: rgba(107, 78, 61, 0.28) !important;
+/* Each dot sits in a 24×24 tap area (big enough for a finger); the visible
+   dot is drawn by ::before, so it looks the same as before. */
+.banner-pagination .swiper-pagination-bullet,
+.home-services-pagination .swiper-pagination-bullet,
+.home-product-strip-pagination .swiper-pagination-bullet {
+    position: relative;
+    width: 24px !important;
+    height: 24px !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border-radius: 0 !important;
     opacity: 1 !important;
-    margin: 0 6px !important;
-    border-radius: 50% !important;
-    transform: scaleX(1);
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease, opacity 0.3s ease !important;
+    transform: none !important;
 }
 
-.banner-pagination .swiper-pagination-bullet-active {
-    background: var(--color-soft-rose-gold) !important;
-    transform: scaleX(2.5);
-    border-radius: 50% !important;
+.banner-pagination .swiper-pagination-bullet::before,
+.home-services-pagination .swiper-pagination-bullet::before,
+.home-product-strip-pagination .swiper-pagination-bullet::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--dot-size, 8px);
+    height: var(--dot-size, 8px);
+    border-radius: 50%;
+    background: var(--dot-color, rgba(0, 0, 0, 0.18));
+    transform: translate(-50%, -50%) scaleX(1);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease, width 0.3s ease;
+}
+
+.banner-pagination .swiper-pagination-bullet {
+    --dot-size: 12px;
+    --dot-color: rgba(107, 78, 61, 0.28);
+}
+
+.banner-pagination .swiper-pagination-bullet-active::before {
+    background: var(--color-soft-rose-gold);
+    transform: translate(-50%, -50%) scaleX(2.5);
 }
 
 /* Swiper Fade Effect */
@@ -4081,7 +4105,8 @@ body.device-desktop .container {
         text-align: center;
     }
     
-    footer h5 {
+    footer h5,
+    footer .site-footer__title {
         font-size: 1rem;
     }
     

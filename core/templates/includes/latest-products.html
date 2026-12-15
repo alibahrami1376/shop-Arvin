@@ -14,7 +14,7 @@
             <!-- Card -->
             <div class="card card-bordered shadow-none text-center h-100 position-relative">
                 <div class="card-pinned">
-                    <img class="card-img-top" src="{{latest_product.image_card_url}}" alt="{{ latest_product.get_image_alt }}">
+                    <img class="card-img-top" src="{{ latest_product.image_card_url }}" srcset="{{ latest_product.image_card_srcset }}" sizes="(max-width: 767px) calc(50vw - 14px), (max-width: 1199px) 22vw, 310px" alt="{{ latest_product.get_image_alt }}">
                     {% if request.user.is_authenticated %}
                     <div class="card-pinned-top-end home-product-strip__above-stretch">
                         {% if latest_product.id in wishlist_items %}

@@ -9,6 +9,7 @@ from meta.models import ModelMeta
 from core.imagekit_specs import (
     product_card_image,
     product_card_image_mobile,
+    product_card_image_small,
     product_detail_image,
     product_gallery_thumb_image,
     product_thumb_image,
@@ -171,6 +172,10 @@ class ProductModel(ModelMeta, models.Model):
     image_card_mobile_from_upload = product_card_image_mobile("card_image")
     image_card_mobile_from_crop = product_card_image_mobile("card_image_crop")
     image_card_mobile_from_image_crop = product_card_image_mobile("image_crop")
+    image_card_small = product_card_image_small("image")
+    image_card_small_from_upload = product_card_image_small("card_image")
+    image_card_small_from_crop = product_card_image_small("card_image_crop")
+    image_card_small_from_image_crop = product_card_image_small("image_crop")
     image_detail = product_detail_image("image")
     image_detail_from_crop = product_detail_image("image_crop")
     image_thumb = product_thumb_image("image")
@@ -293,33 +298,43 @@ class ProductModel(ModelMeta, models.Model):
     def as_json_ld_json(self) -> str:
         return json.dumps(self.as_json_ld(), ensure_ascii=False, separators=(",", ":"))
 
+    # Card picture source, best first: card crop → card upload → admin crop
+    # → main image. Each pair is (source field, spec name suffix).
+    _CARD_SOURCES = (
+        ("card_image_crop", "_from_crop"),
+        ("card_image", "_from_upload"),
+        ("image_crop", "_from_image_crop"),
+    )
+
+    def _card_url(self, spec):
+        for source, suffix in self._CARD_SOURCES:
+            if getattr(self, source):
+                return safe_imagekit_url(self, spec + suffix, source)
+        return safe_imagekit_url(self, spec, "image")
+
     @property
     def image_card_url(self):
-        """Card: card crop → card upload → admin crop → main image."""
-        if self.card_image_crop:
-            return safe_imagekit_url(self, "image_card_from_crop", "card_image_crop")
-        if self.card_image:
-            return safe_imagekit_url(self, "image_card_from_upload", "card_image")
-        if self.image_crop:
-            return safe_imagekit_url(self, "image_card_from_image_crop", "image_crop")
-        return safe_imagekit_url(self, "image_card", "image")
+        """Card, 1080×1440."""
+        return self._card_url("image_card")
 
     @property
     def image_card_mobile_url(self):
-        """Mobile card (~540×720): same source priority as image_card_url."""
-        if self.card_image_crop:
-            return safe_imagekit_url(
-                self, "image_card_mobile_from_crop", "card_image_crop"
-            )
-        if self.card_image:
-            return safe_imagekit_url(
-                self, "image_card_mobile_from_upload", "card_image"
-            )
-        if self.image_crop:
-            return safe_imagekit_url(
-                self, "image_card_mobile_from_image_crop", "image_crop"
-            )
-        return safe_imagekit_url(self, "image_card_mobile", "image")
+        """Mobile card, 540×720."""
+        return self._card_url("image_card_mobile")
+
+    @property
+    def image_card_small_url(self):
+        """Small card, 360×480."""
+        return self._card_url("image_card_small")
+
+    @property
+    def image_card_srcset(self):
+        """All card sizes, so the browser downloads only the one it needs."""
+        return (
+            f"{self.image_card_small_url} 360w, "
+            f"{self.image_card_mobile_url} 540w, "
+            f"{self.image_card_url} 1080w"
+        )
 
     @property
     def image_detail_url(self):

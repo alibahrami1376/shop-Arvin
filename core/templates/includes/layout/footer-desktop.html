@@ -15,7 +15,7 @@
             </div>
 
             <div class="col-lg-3 col-md-6 site-footer__col site-footer__col--nav">
-                <h5 class="site-footer__title">دسترسی سریع</h5>
+                <h2 class="site-footer__title">دسترسی سریع</h2>
                 <ul class="site-footer__links list-unstyled mb-0">
                     <li><a class="site-footer__link" href="{% url 'website:contact' %}">تماس با ما</a></li>
                     <li><a class="site-footer__link" href="{% url 'website:faq' %}">سوالات متداول</a></li>
@@ -23,7 +23,7 @@
             </div>
 
             <div class="col-lg-4 col-md-12 site-footer__col site-footer__col--newsletter">
-                <h5 class="site-footer__title">عضویت در خبرنامه</h5>
+                <h2 class="site-footer__title">عضویت در خبرنامه</h2>
                 <p class="site-footer__newsletter-hint text-muted">آخرین محصولات و تخفیف‌های ویژه</p>
                 <form class="site-footer__newsletter-form" method="post" action="{% url 'website:newsletter' %}">
                     {% csrf_token %}

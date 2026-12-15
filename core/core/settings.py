@@ -219,6 +219,14 @@ STATICFILES_DIRS = [
     BASE_DIR / "static",
 ]
 
+# Hashed static names (styles.3f2a1b9c0d4e.css) so nginx can cache them for a
+# year. Each gunicorn worker reads the name list once, so restart after
+# collectstatic.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "core.storage.SafeManifestStaticFilesStorage"},
+}
+
 # django-compressor
 COMPRESS_ENABLED = config("COMPRESS_ENABLED", cast=bool, default=False)
 COMPRESS_OFFLINE = config("COMPRESS_OFFLINE", cast=bool, default=False)

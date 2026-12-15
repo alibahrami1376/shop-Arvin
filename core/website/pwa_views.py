@@ -2,6 +2,7 @@ import json
 
 from django.conf import settings
 from django.http import HttpResponse
+from django.templatetags.static import static
 from django.views import View
 
 
@@ -61,21 +62,25 @@ class ServiceWorkerView(View):
     def get(self, request):
         cache_version = getattr(settings, "PWA_CACHE_VERSION", "v3")
         cache_name = f"arvin-shop-{cache_version}"
-        static_url = settings.STATIC_URL.rstrip("/")
+        # static() gives the hashed name (styles.3f2a….css) once collectstatic ran.
         precache = [
-            f"{static_url}/css/styles.css",
-            f"{static_url}/css/styles-mobile.css",
-            f"{static_url}/css/styles-desktop.css",
-            f"{static_url}/css/vendor.min.css",
-            f"{static_url}/vendor/bootstrap-icons/font/bootstrap-icons.css",
-            f"{static_url}/vendor/js/bootstrap.bundle.min.js",
-            f"{static_url}/vendor/js/swiper-bundle.min.js",
-            f"{static_url}/js/jquery.min.js",
-            f"{static_url}/js/layout-sync.js",
-            f"{static_url}/js/custom.js",
-            f"{static_url}/js/mobile.js",
-            f"{static_url}/img/pwa/icon-192.png",
-            f"{static_url}/img/pwa/icon-512.png",
+            static(path)
+            for path in (
+                "css/styles.css",
+                "css/styles-mobile.css",
+                "css/styles-desktop.css",
+                "css/vendor.min.css",
+                "vendor/bootstrap-icons/font/bootstrap-icons.css",
+                "vendor/js/bootstrap.bundle.min.js",
+                "vendor/js/swiper-bundle.min.js",
+                "js/jquery.min.js",
+                "js/layout-sync.js",
+                "js/custom.js",
+                "js/mobile.js",
+                "img/pwa/icon-192.png",
+                "img/pwa/icon-512.png",
+            )
+        ] + [
             "/manifest.webmanifest",
         ]
         start_url = "/"

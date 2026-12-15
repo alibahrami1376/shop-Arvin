@@ -4,7 +4,11 @@ from django.templatetags.static import static
 from django_ckeditor_5.fields import CKEditor5Field
 from shop.image_urls import safe_imagekit_url
 
-from core.imagekit_specs import banner_display_image, banner_display_image_mobile
+from core.imagekit_specs import (
+    banner_display_image,
+    banner_display_image_mobile,
+    site_logo_small_image,
+)
 from website.logo_validation import SITE_LOGO_HEIGHT, SITE_LOGO_WIDTH
 
 # fetching user model
@@ -176,6 +180,7 @@ class SiteBrandingSettings(models.Model):
         verbose_name="لوگوی سایت",
         help_text=f"PNG یا WEBP — دقیقاً {LOGO_WIDTH}×{LOGO_HEIGHT} پیکسل.",
     )
+    logo_small = site_logo_small_image("logo")
     site_name = models.CharField(
         max_length=120,
         blank=True,
@@ -203,6 +208,13 @@ class SiteBrandingSettings(models.Model):
     def get_logo_url(self):
         if self.logo:
             return self.logo.url
+        return static("img/ghasetak.png")
+
+    @property
+    def logo_small_url(self):
+        """Small WebP copy for the header and footer (the file is ~65KB)."""
+        if self.logo:
+            return safe_imagekit_url(self, "logo_small", "logo")
         return static("img/ghasetak.png")
 
     def get_logo_alt(self):
