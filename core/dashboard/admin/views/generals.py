@@ -66,7 +66,7 @@ class AdminDashboardHomeView(LoginRequiredMixin, HasAdminAccessPermission, Templ
                 ),
             },
             {
-                "label": "بلاگ",
+                "label": "وبلاگ",
                 "granted": self._has_any_perm(
                     user,
                     [

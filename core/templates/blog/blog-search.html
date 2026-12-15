@@ -7,7 +7,7 @@
 <div class="bg-light">
     <div class="container content-space-t-3 content-space-t-lg-4 content-space-b-2">
         <div class="w-lg-65 text-center mx-lg-auto">
-            <h1 class="display-4 mb-3">جستجو در بلاگ</h1>
+            <h1 class="display-4 mb-3">جستجو در وبلاگ</h1>
             {% if query %}
             <p class="lead">نتایج جستجو برای: <strong>"{{ query }}"</strong></p>
             {% else %}
@@ -143,7 +143,7 @@
                     <div class="d-flex justify-content-center gap-3">
                         <a class="btn btn-primary" href="{% url 'blog:blog_home' %}">
                             <i class="bi-arrow-right me-2"></i>
-                            بازگشت به بلاگ
+                            بازگشت به وبلاگ
                         </a>
                         <button class="btn btn-ghost-secondary" onclick="document.querySelector('input[name=q]').focus()">
                             <i class="bi-search me-2"></i>

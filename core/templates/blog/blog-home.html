@@ -14,7 +14,7 @@
     <div class="container content-space-t-3 content-space-t-lg-4 content-space-b-2">
         {% include "includes/breadcrumb.html" with breadcrumb_nav_class="mb-3" %}
         <div class="w-lg-65 text-center mx-lg-auto blog-home-hero__inner">
-            <h1 class="display-4 mb-3 blog-home-hero__title">{% if category %}{{ category }}{% else %}بلاگ{% endif %}</h1>
+            <h1 class="display-4 mb-3 blog-home-hero__title">{% if category %}{{ category }}{% else %}وبلاگ{% endif %}</h1>
             <p class="lead blog-home-hero__subtitle">آخرین مقالات، اخبار و راهنماهای تخصصی در زمینه لوازم کامیون</p>
         </div>
     </div>
@@ -29,7 +29,7 @@
             <!-- Search -->
             <div class="card mb-4 blog-sidebar__card">
                 <div class="card-body">
-                    <h5 class="card-title mb-3">جستجو در بلاگ</h5>
+                    <h5 class="card-title mb-3">جستجو در وبلاگ</h5>
                     <form action="{% url 'blog:search' %}" method="get">
                         <div class="input-group blog-sidebar__search">
                             <input type="text" class="form-control" name="q" placeholder="جستجو..." value="{{ query|default:'' }}">

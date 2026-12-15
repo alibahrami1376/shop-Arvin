@@ -213,14 +213,14 @@ class AdminBlogCategoryCreateView(LoginRequiredMixin, HasAdminAccessPermission, 
     model = BlogCategory
     form_class = BlogCategoryForm
     success_url = reverse_lazy("dashboard:admin:blog-category-list")
-    success_message = "ایجاد دسته‌بندی بلاگ با موفقیت انجام شد"
+    success_message = "ایجاد دسته‌بندی وبلاگ با موفقیت انجام شد"
 
 
 class AdminBlogCategoryEditView(LoginRequiredMixin, HasAdminAccessPermission, SuccessMessageMixin, UpdateView):
     template_name = "dashboard/admin/blog/blog-category-edit.html"
     model = BlogCategory
     form_class = BlogCategoryForm
-    success_message = "ویرایش دسته‌بندی بلاگ با موفقیت انجام شد"
+    success_message = "ویرایش دسته‌بندی وبلاگ با موفقیت انجام شد"
 
     def get_success_url(self):
         return reverse_lazy("dashboard:admin:blog-category-edit", kwargs={"pk": self.get_object().pk})
@@ -230,7 +230,7 @@ class AdminBlogCategoryDeleteView(LoginRequiredMixin, HasAdminAccessPermission, 
     template_name = "dashboard/admin/blog/blog-category-delete.html"
     model = BlogCategory
     success_url = reverse_lazy("dashboard:admin:blog-category-list")
-    success_message = "حذف دسته‌بندی بلاگ با موفقیت انجام شد"
+    success_message = "حذف دسته‌بندی وبلاگ با موفقیت انجام شد"
 
 
 class AdminBlogTagListView(LoginRequiredMixin, HasAdminAccessPermission, ListView):
@@ -265,14 +265,14 @@ class AdminBlogTagCreateView(LoginRequiredMixin, HasAdminAccessPermission, Succe
     model = BlogTag
     form_class = BlogTagForm
     success_url = reverse_lazy("dashboard:admin:blog-tag-list")
-    success_message = "ایجاد تگ بلاگ با موفقیت انجام شد"
+    success_message = "ایجاد تگ وبلاگ با موفقیت انجام شد"
 
 
 class AdminBlogTagEditView(LoginRequiredMixin, HasAdminAccessPermission, SuccessMessageMixin, UpdateView):
     template_name = "dashboard/admin/blog/blog-tag-edit.html"
     model = BlogTag
     form_class = BlogTagForm
-    success_message = "ویرایش تگ بلاگ با موفقیت انجام شد"
+    success_message = "ویرایش تگ وبلاگ با موفقیت انجام شد"
 
     def get_success_url(self):
         return reverse_lazy("dashboard:admin:blog-tag-edit", kwargs={"pk": self.get_object().pk})
@@ -282,4 +282,4 @@ class AdminBlogTagDeleteView(LoginRequiredMixin, HasAdminAccessPermission, Succe
     template_name = "dashboard/admin/blog/blog-tag-delete.html"
     model = BlogTag
     success_url = reverse_lazy("dashboard:admin:blog-tag-list")
-    success_message = "حذف تگ بلاگ با موفقیت انجام شد"
+    success_message = "حذف تگ وبلاگ با موفقیت انجام شد"

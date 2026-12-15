@@ -191,7 +191,7 @@ def breadcrumb_for_blog_post(post) -> list[dict]:
 
     items = [
         {"name": "خانه", "url": reverse("website:index")},
-        {"name": "بلاگ", "url": reverse("blog:blog_home")},
+        {"name": "وبلاگ", "url": reverse("blog:blog_home")},
     ]
     category = post.category.order_by("name").first()
     if category is not None:
@@ -210,7 +210,7 @@ def breadcrumb_for_blog_list(*, cat_name: str | None = None) -> list[dict]:
 
     items = [
         {"name": "خانه", "url": reverse("website:index")},
-        {"name": "بلاگ", "url": reverse("blog:blog_home")},
+        {"name": "وبلاگ", "url": reverse("blog:blog_home")},
     ]
     if cat_name:
         items.append(

@@ -1,14 +1,14 @@
 {% extends dashboard_admin_base_template %}
 {% load static %}
 
-{% block title %}ویرایش دسته‌بندی بلاگ - پنل ادمین{% endblock title %}
+{% block title %}ویرایش دسته‌بندی وبلاگ - پنل ادمین{% endblock title %}
 
 {% block breadcrumb %}
 <nav aria-label="breadcrumb">
     <ol class="breadcrumb breadcrumb-light mb-0">
         <li class="breadcrumb-item">حساب</li>
         <li class="breadcrumb-item">داشبورد ادمین</li>
-        <li class="breadcrumb-item"><a href="{% url 'dashboard:admin:blog-category-list' %}">دسته‌بندی بلاگ</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'dashboard:admin:blog-category-list' %}">دسته‌بندی وبلاگ</a></li>
         <li class="breadcrumb-item active" aria-current="page">ویرایش</li>
     </ol>
 </nav>
@@ -18,7 +18,7 @@
 <div class="card">
     <div class="card-header border-bottom">
         <div class="d-flex justify-content-between align-items-center">
-            <h5 class="card-header-title">ویرایش دسته‌بندی بلاگ</h5>
+            <h5 class="card-header-title">ویرایش دسته‌بندی وبلاگ</h5>
             <a class="btn btn-outline-danger" href="{% url 'dashboard:admin:blog-category-delete' pk=object.pk %}">حذف</a>
         </div>
     </div>
