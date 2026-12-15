@@ -472,6 +472,11 @@ if not DEBUG:
     )
     SECURE_HSTS_PRELOAD = config("SECURE_HSTS_PRELOAD", default=False, cast=bool)
 
+# SMS codes one visitor (IP) may request per hour; 0 turns the check off.
+OTP_MAX_SENDS_PER_IP_PER_HOUR = config(
+    "OTP_MAX_SENDS_PER_IP_PER_HOUR", default=10, cast=int
+)
+
 # In-process LocMem: shared per gunicorn worker only (TTL + signals are safety nets).
 CACHES = {
     "default": {

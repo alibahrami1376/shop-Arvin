@@ -19,6 +19,7 @@ from accounts.forms import (
 )
 from accounts.models import OTPCode, ensure_user_profile
 from accounts.services import OTPService
+from accounts.services.otp import get_client_ip
 from accounts.utils import consume_otp, pop_auth_next, stash_auth_next
 
 User = get_user_model()
@@ -215,7 +216,7 @@ class WebRegisterSendOTPView(View):
             return self._error(request, "این شماره موبایل قبلاً ثبت شده است.")
 
         try:
-            otp, err = OTPService().create_and_send(phone)
+            otp, err = OTPService().create_and_send(phone, ip=get_client_ip(request))
         except ValidationError as exc:
             return self._error(request, exc.messages[0], status=429)
         if otp is None:
@@ -352,7 +353,9 @@ class PasswordResetSendOTPView(View):
             return self._error(request, "حسابی با این شماره موبایل یافت نشد.")
 
         try:
-            otp, err = OTPService().create_and_send(phone, user=user)
+            otp, err = OTPService().create_and_send(
+                phone, user=user, ip=get_client_ip(request)
+            )
         except ValidationError as exc:
             return self._error(request, exc.messages[0], status=429)
         if otp is None:

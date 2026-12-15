@@ -4,7 +4,7 @@
 {% block title %}ایجاد محصول - پنل ادمین{% endblock title %}
 
 {% block extra_css_no_compress %}
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="{% static 'vendor/cropperjs/cropper.min.css' %}">
 {% endblock %}
 
 {% block extra_css %}
@@ -343,6 +343,6 @@
 {% endblock %}
 
 {% block extra_js_no_compress %}
-<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="{% static 'vendor/cropperjs/cropper.min.js' %}"></script>
 <script src="{% static 'js/admin-product-images.js' %}"></script>
 {% endblock %}

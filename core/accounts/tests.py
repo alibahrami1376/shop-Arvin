@@ -3,11 +3,12 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import OTPCode
 from accounts.services import OTPService
+from accounts.services.otp import get_client_ip
 
 User = get_user_model()
 
@@ -200,3 +201,74 @@ class RegisterOTPViewTests(TestCase):
 
         self.assertEqual([r.status_code for r in responses], [200, 429])
         self.assertEqual(send_otp.call_count, 1)
+
+
+class OTPIpLimitTests(TestCase):
+    def setUp(self):
+        self.service = OTPService(sms_client=FakeSMS())
+
+    def send(self, number, ip="5.6.7.8"):
+        return self.service.create_and_send(f"0912{number:07d}", ip=ip)
+
+    @override_settings(OTP_MAX_SENDS_PER_IP_PER_HOUR=3)
+    def test_one_visitor_cannot_text_many_numbers(self):
+        for number in range(3):
+            self.send(number)
+
+        with self.assertRaises(ValidationError) as ctx:
+            self.send(99)
+        self.assertEqual(ctx.exception.code, "otp_send_limited")
+        self.assertEqual(OTPCode.objects.count(), 3)
+
+    @override_settings(OTP_MAX_SENDS_PER_IP_PER_HOUR=3)
+    def test_other_visitors_and_next_hour_are_not_blocked(self):
+        for number in range(3):
+            self.send(number)
+
+        self.send(50, ip="9.9.9.9")
+        age_codes(hours=1, minutes=1)
+        self.send(51)
+
+    @override_settings(OTP_MAX_SENDS_PER_IP_PER_HOUR=0)
+    def test_zero_turns_the_check_off(self):
+        for number in range(5):
+            self.send(number)
+
+    def test_unknown_ip_is_not_limited(self):
+        with override_settings(OTP_MAX_SENDS_PER_IP_PER_HOUR=1):
+            self.send(1, ip=None)
+            self.send(2, ip=None)
+
+
+class ClientIpTests(TestCase):
+    def ip(self, remote, forwarded=None):
+        meta = {"REMOTE_ADDR": remote}
+        if forwarded is not None:
+            meta["HTTP_X_FORWARDED_FOR"] = forwarded
+        return get_client_ip(RequestFactory().get("/", **meta))
+
+    def test_direct_visitor(self):
+        self.assertEqual(self.ip("5.6.7.8"), "5.6.7.8")
+
+    def test_visitor_behind_private_proxies(self):
+        self.assertEqual(self.ip("10.0.0.2", "5.6.7.8, 10.0.0.9"), "5.6.7.8")
+
+    def test_fake_forwarded_entries_are_ignored(self):
+        self.assertEqual(self.ip("10.0.0.2", "1.1.1.1, 5.6.7.8"), "5.6.7.8")
+
+    def test_only_private_addresses_gives_none(self):
+        self.assertIsNone(self.ip("10.0.0.2", "garbage, 192.168.1.4"))
+
+    def test_send_view_stores_the_visitor_ip(self):
+        with patch("accounts.views.OTPService") as service:
+            service.return_value.create_and_send.return_value = (None, "x")
+            self.client.post(
+                reverse("accounts:register-send-otp"),
+                {"phone_number": PHONE},
+                REMOTE_ADDR="10.0.0.2",
+                HTTP_X_FORWARDED_FOR="5.6.7.8",
+            )
+
+        service.return_value.create_and_send.assert_called_once_with(
+            PHONE, ip="5.6.7.8"
+        )

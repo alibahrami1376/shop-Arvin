@@ -256,6 +256,9 @@ class OTPCode(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     is_used = models.BooleanField(_("استفاده شده"), default=False)
     failed_attempts = models.PositiveSmallIntegerField(_("تلاش ناموفق"), default=0)
+    requested_ip = models.GenericIPAddressField(
+        _("آی‌پی درخواست"), null=True, blank=True
+    )
 
     class Meta:
         ordering = ["-created_at"]

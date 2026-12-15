@@ -1,5 +1,7 @@
+import ipaddress
 from datetime import timedelta
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db.models import F
 from django.utils import timezone
@@ -7,6 +9,27 @@ from django.utils.crypto import constant_time_compare
 
 from accounts.models import OTPCode
 from accounts.services.sms import MedianaSMS
+
+
+def get_client_ip(request) -> str | None:
+    """
+    The visitor's public IP, or None when it can't be told.
+
+    Proxies append the address they received from to X-Forwarded-For, so
+    reading from the right and skipping private (proxy) addresses finds the
+    real visitor; anything a visitor writes into the header sits further left.
+    """
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    candidates = [part.strip() for part in forwarded.split(",")][::-1]
+    candidates.insert(0, request.META.get("REMOTE_ADDR", ""))
+    for candidate in candidates:
+        try:
+            address = ipaddress.ip_address(candidate)
+        except ValueError:
+            continue
+        if address.is_global:
+            return str(address)
+    return None
 
 
 class OTPService:
@@ -22,20 +45,36 @@ class OTPService:
         self,
         phone_number: str,
         user=None,
+        ip: str | None = None,
     ) -> tuple[OTPCode | None, str | None]:
         """
         OTP می‌سازد و با مدیانا می‌فرستد.
         برمی‌گرداند: (otp, پیام خطا)
         اگر سقف ارسال این شماره پر باشد ValidationError می‌دهد.
         """
+        self._check_ip_limit(ip)
         self._check_send_limit(phone_number)
-        otp = OTPCode(mobile=phone_number, user=user)
+        otp = OTPCode(mobile=phone_number, user=user, requested_ip=ip)
         otp.save()
         ok, err = self.sms.send_otp(phone_number=phone_number, otp_code=otp.code)
         if not ok:
             otp.delete()
             return None, err or "ارسال پیامک با خطا مواجه شد."
         return otp, None
+
+    def _check_ip_limit(self, ip: str | None) -> None:
+        """Stops one visitor from texting many different numbers."""
+        limit = settings.OTP_MAX_SENDS_PER_IP_PER_HOUR
+        if not ip or not limit:
+            return
+        recent = OTPCode.objects.filter(
+            requested_ip=ip, created_at__gt=timezone.now() - timedelta(hours=1)
+        ).count()
+        if recent >= limit:
+            raise ValidationError(
+                "تعداد درخواست کد از این اینترنت زیاد است. یک ساعت دیگر تلاش کنید.",
+                code="otp_send_limited",
+            )
 
     def _check_send_limit(self, phone_number: str) -> None:
         now = timezone.now()
@@ -63,11 +102,7 @@ class OTPService:
     def get_valid(self, phone_number: str, code: str) -> OTPCode:
         persian = "۰۱۲۳۴۵۶۷۸۹"
         latin = "0123456789"
-        normalized_code = (
-            str(code)
-            .strip()
-            .translate(str.maketrans(persian, latin))
-        )
+        normalized_code = str(code).strip().translate(str.maketrans(persian, latin))
         normalized_code = "".join(ch for ch in normalized_code if ch.isdigit())
 
         otp = (

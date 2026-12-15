@@ -6,21 +6,21 @@
  */
  @font-face {
 	font-family: vazir;
-	src: url('../fonts/vazir/Vazir-Light-FD.woff') format('woff');
+	src: url('../fonts/vazir/Vazir-Light-FD.woff2') format('woff2'), url('../fonts/vazir/Vazir-Light-FD.woff') format('woff');
 	font-weight: 300;
 	font-style: normal;
   font-display: swap;
 }
 @font-face {
 	font-family: vazir;
-	src: url('../fonts/vazir/Vazir-Medium-FD.woff') format('woff');
+	src: url('../fonts/vazir/Vazir-Medium-FD.woff2') format('woff2'), url('../fonts/vazir/Vazir-Medium-FD.woff') format('woff');
 	font-weight: 500;
 	font-style: normal;
   font-display: swap;
 }
 @font-face {
 	font-family: vazir;
-	src: url('../fonts/vazir/Vazir-Bold-FD.woff') format('woff');
+	src: url('../fonts/vazir/Vazir-Bold-FD.woff2') format('woff2'), url('../fonts/vazir/Vazir-Bold-FD.woff') format('woff');
 	font-weight: 700;
 	font-style: normal;
   font-display: swap;
