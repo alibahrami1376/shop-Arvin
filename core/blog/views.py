@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.core.exceptions import FieldError
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Case, IntegerField, Q, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.generic import ListView
 from meta.views import Meta
@@ -25,7 +25,7 @@ class BlogPostListView(SiteMetadataMixin, ListView):
     description = (
         "مقالات و راهنماهای فروشگاه آروین درباره صندلی کامیون، "
         "سبک زندگی در جاده و خرید هوشمند؛ "
-        "تازه‌ترین مطالب تخصصی را در بلاگ بخوانید."
+        "تازه‌ترین مطالب تخصصی را در وبلاگ بخوانید."
     )
 
     def get_paginate_by(self, queryset):
@@ -43,7 +43,7 @@ class BlogPostListView(SiteMetadataMixin, ListView):
         cat_name = self.kwargs.get("cat_name")
         if cat_name:
             return normalize_meta_description(
-                f"مقالات دسته «{cat_name}» در بلاگ؛ "
+                f"مقالات دسته «{cat_name}» در وبلاگ؛ "
                 f"راهنما و نکات کاربردی درباره لوازم کامیون و خرید هوشمند."
             )
         return super().get_meta_description(context)
@@ -87,7 +87,7 @@ def blog_detail_id_redirect(request, post_id):
 
 
 def blog_detail(request, slug):
-    """نمایش جزئیات یک پست بلاگ."""
+    """نمایش جزئیات یک پست وبلاگ."""
     post = get_object_or_404(
         Post.objects.prefetch_related("post_images", "category", "author"),
         slug=slug,
@@ -118,20 +118,32 @@ def blog_detail(request, slug):
 
 def blog_search(request):
     """
-    جستجو در پست‌های بلاگ
+    جستجو در پست‌های وبلاگ
     """
-    query = request.GET.get("q", "")
+    query = request.GET.get("q", "").strip()
     posts = Post.objects.filter(status=True)
 
     if query:
-        posts = posts.filter(Q(title__icontains=query) | Q(content__icontains=query))
+        # Posts with the word in the title come first, then those with it
+        # only in the text; newest first inside each group.
+        posts = (
+            posts.filter(Q(title__icontains=query) | Q(content__icontains=query))
+            .annotate(
+                title_match=Case(
+                    When(title__icontains=query, then=Value(0)),
+                    default=Value(1),
+                    output_field=IntegerField(),
+                )
+            )
+            .order_by("title_match", "-created_date", "-pk")
+        )
 
     # Pagination
     paginator = Paginator(posts, 9)
     page_number = request.GET.get("page")
     page_obj = paginator.get_page(page_number)
 
-    title = "جستجو در بلاگ"
+    title = "جستجو در وبلاگ"
     if query:
         title = f"جستجو: {query}"
 
@@ -141,11 +153,11 @@ def blog_search(request):
         "meta": Meta(
             title=title,
             description=normalize_meta_description(
-                f"نتایج جستجو برای «{query}» در بلاگ؛ "
+                f"نتایج جستجو برای «{query}» در وبلاگ؛ "
                 f"مقالات مرتبط با لوازم کامیون و راهنمای خرید را پیدا کنید."
                 if query
                 else (
-                    "جستجو در مقالات بلاگ؛ "
+                    "جستجو در مقالات وبلاگ؛ "
                     "راهنما و مطالب تخصصی درباره لوازم کامیون را سریع پیدا کنید."
                 )
             ),
