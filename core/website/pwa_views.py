@@ -9,15 +9,17 @@ class WebAppManifestView(View):
     """Web App Manifest for PWA install."""
 
     def get(self, request):
-        icon_base = request.build_absolute_uri("/static/img/pwa/")
+        # Same-site paths: the browser resolves them against the https address
+        # the visitor used. Absolute URLs came out as http behind the proxy.
+        icon_base = f"{settings.STATIC_URL.rstrip('/')}/img/pwa/"
         manifest = {
             "name": getattr(settings, "PWA_APP_NAME", "آروین صندلی"),
             "short_name": getattr(settings, "PWA_SHORT_NAME", "آروین"),
             "description": getattr(
                 settings, "PWA_APP_DESCRIPTION", "فروشگاه آنلاین آروین صندلی"
             ),
-            "start_url": request.build_absolute_uri("/"),
-            "scope": request.build_absolute_uri("/"),
+            "start_url": "/",
+            "scope": "/",
             "display": "standalone",
             "orientation": "portrait-primary",
             "background_color": "#FFFFFF",
@@ -61,24 +63,22 @@ class ServiceWorkerView(View):
         cache_name = f"arvin-shop-{cache_version}"
         static_url = settings.STATIC_URL.rstrip("/")
         precache = [
-            request.build_absolute_uri(f"{static_url}/css/styles.css"),
-            request.build_absolute_uri(f"{static_url}/css/styles-mobile.css"),
-            request.build_absolute_uri(f"{static_url}/css/styles-desktop.css"),
-            request.build_absolute_uri(f"{static_url}/css/vendor.min.css"),
-            request.build_absolute_uri(
-                f"{static_url}/vendor/bootstrap-icons/font/bootstrap-icons.css"
-            ),
-            request.build_absolute_uri(f"{static_url}/vendor/js/bootstrap.bundle.min.js"),
-            request.build_absolute_uri(f"{static_url}/vendor/js/swiper-bundle.min.js"),
-            request.build_absolute_uri(f"{static_url}/js/jquery.min.js"),
-            request.build_absolute_uri(f"{static_url}/js/layout-sync.js"),
-            request.build_absolute_uri(f"{static_url}/js/custom.js"),
-            request.build_absolute_uri(f"{static_url}/js/mobile.js"),
-            request.build_absolute_uri(f"{static_url}/img/pwa/icon-192.png"),
-            request.build_absolute_uri(f"{static_url}/img/pwa/icon-512.png"),
-            request.build_absolute_uri("/manifest.webmanifest"),
+            f"{static_url}/css/styles.css",
+            f"{static_url}/css/styles-mobile.css",
+            f"{static_url}/css/styles-desktop.css",
+            f"{static_url}/css/vendor.min.css",
+            f"{static_url}/vendor/bootstrap-icons/font/bootstrap-icons.css",
+            f"{static_url}/vendor/js/bootstrap.bundle.min.js",
+            f"{static_url}/vendor/js/swiper-bundle.min.js",
+            f"{static_url}/js/jquery.min.js",
+            f"{static_url}/js/layout-sync.js",
+            f"{static_url}/js/custom.js",
+            f"{static_url}/js/mobile.js",
+            f"{static_url}/img/pwa/icon-192.png",
+            f"{static_url}/img/pwa/icon-512.png",
+            "/manifest.webmanifest",
         ]
-        start_url = request.build_absolute_uri("/")
+        start_url = "/"
         precache_json = json.dumps(precache)
 
         js = f"""const CACHE_NAME = {json.dumps(cache_name)};
@@ -98,7 +98,9 @@ function shouldHandleFetch(url, request) {{
 
 function cacheOkResponse(request, response) {{
   if (!response || response.status !== 200 || response.type !== "basic") return;
-  caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
+  // Copy now: once the page reads the response, it can no longer be cloned.
+  const copy = response.clone();
+  caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
 }}
 
 self.addEventListener("install", (event) => {{

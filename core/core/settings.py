@@ -290,7 +290,7 @@ LOGIN_REDIRECT_URL = "/"
 PWA_APP_NAME = "arvinofficial"
 PWA_SHORT_NAME = "Arvin"
 PWA_APP_DESCRIPTION = "arvinofficial.ir"
-PWA_CACHE_VERSION = "v3"
+PWA_CACHE_VERSION = "v4"
 
 customColorPalette = [
     {"color": "hsl(4, 90%, 58%)", "label": "Red"},
