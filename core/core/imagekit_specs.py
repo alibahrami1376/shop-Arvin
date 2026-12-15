@@ -86,24 +86,28 @@ def blog_hero_image(source="image"):
     )
 
 
+# Every home banner is shown in one fixed 12:5 frame so the page never grows
+# or shrinks when the slider moves to the next banner. Uploads of another
+# shape are cropped from the centre to fit.
+BANNER_SIZE = (1920, 800)
+BANNER_MOBILE_SIZE = (824, 343)
+
+
 def banner_display_image(source="image"):
-    """
-    Home banners: keep aspect (no crop), cap huge uploads, compress to WebP.
-    Display size stays CSS-controlled — only file weight drops.
-    """
+    """Home banners: cropped to the fixed 1920x800 frame, compressed to WebP."""
     return ImageSpecField(
         source=source,
-        processors=[ResizeToFit(1920, 1080)],
+        processors=[ResizeToFill(*BANNER_SIZE)],
         format="WEBP",
         options={"quality": 72},
     )
 
 
 def banner_display_image_mobile(source="image"):
-    """Mobile LCP banner — ~824w WebP for phone viewports."""
+    """Mobile LCP banner — same 12:5 frame at 824w for phone viewports."""
     return ImageSpecField(
         source=source,
-        processors=[ResizeToFit(824, 464)],
+        processors=[ResizeToFill(*BANNER_MOBILE_SIZE)],
         format="WEBP",
         options={"quality": 70},
     )

@@ -2414,19 +2414,21 @@ a:hover {
     height: auto;
 }
 
+/* One fixed 12:5 frame for every picture-only banner (1920x800). */
 .home-banner-slide--full .home-banner-slide__media {
     display: block;
     flex: none;
+    aspect-ratio: 12 / 5;
     height: auto;
     min-height: 0;
     max-height: none;
-    overflow: visible;
+    overflow: hidden;
 }
 
 .home-banner-slide--full .home-banner-slide__img {
     width: 100%;
-    height: auto;
-    object-fit: unset;
+    height: 100%;
+    object-fit: cover;
     object-position: center;
     vertical-align: top;
 }

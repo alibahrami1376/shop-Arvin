@@ -172,14 +172,15 @@ body.device-mobile .home-banner-block:has(.home-banner-slide--full) .swiper-slid
 }
 
 body.device-mobile .home-banner-slide--full .home-banner-slide__media {
+    aspect-ratio: 12 / 5;
     height: auto;
 }
 
 body.device-mobile .home-banner-slide--full .home-banner-slide__img {
     width: 100% !important;
-    height: auto !important;
+    height: 100% !important;
     max-width: none !important;
-    object-fit: unset !important;
+    object-fit: cover !important;
 }
 
 body.device-mobile .home-banner-slide:not(.home-banner-slide--full) .home-banner-slide__img {

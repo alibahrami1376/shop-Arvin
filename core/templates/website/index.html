@@ -156,9 +156,6 @@
             swiper.el.querySelectorAll('.home-banner-slide__img').forEach(function (img) {
                 function refresh() {
                     swiper.update();
-                    if (typeof swiper.updateAutoHeight === 'function') {
-                        swiper.updateAutoHeight(0);
-                    }
                 }
                 if (img.complete) {
                     refresh();
@@ -172,7 +169,7 @@
         new Swiper(bannerEl, {
             rtl: true,
             direction: 'horizontal',
-            autoHeight: true,
+            autoHeight: false,
             autoplay: slideCount > 1 ? { delay: 5000, disableOnInteraction: false } : false,
             loop: false,
             speed: 600,
@@ -197,7 +194,7 @@
 {% else %}
         new Swiper(bannerEl, {
             rtl: true,
-            autoHeight: true,
+            autoHeight: false,
             autoplay: slideCount > 1 ? {
                 delay: 5000,
                 disableOnInteraction: false,

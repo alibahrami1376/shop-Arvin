@@ -18,7 +18,7 @@
                 alt="{{ banner.image_alt|default:banner.title }}"
                 class="home-banner-slide__img"
                 width="{% if is_mobile_site %}824{% else %}1920{% endif %}"
-                height="{% if is_mobile_site %}464{% else %}1080{% endif %}"
+                height="{% if is_mobile_site %}343{% else %}800{% endif %}"
                 {% if is_first %}data-eager loading="eager" fetchpriority="high"{% else %}loading="lazy" fetchpriority="low"{% endif %}
                 decoding="async"
             >
