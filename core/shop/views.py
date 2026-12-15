@@ -1,10 +1,10 @@
 import json
 import re
 from collections import Counter
+from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core.exceptions import FieldError
 from django.http import HttpResponsePermanentRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -28,6 +28,25 @@ from .models import (
 )
 
 
+# The price column holds 10 digits; a bigger number would overflow PostgreSQL.
+MAX_PRICE = Decimal("9999999999")
+_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+
+def parse_price(raw):
+    """Price from the filter box (Persian digits and commas allowed), or None."""
+    text = (raw or "").translate(_DIGITS)
+    for mark in (",", "٬", "،", " "):
+        text = text.replace(mark, "")
+    try:
+        price = Decimal(text)
+    except InvalidOperation:
+        return None
+    if not price.is_finite() or price < 0:
+        return None
+    return min(price, MAX_PRICE)
+
+
 class ShopProductListMixin:
     """Shared list/filter/pagination for product grid and category landings."""
 
@@ -35,6 +54,15 @@ class ShopProductListMixin:
     htmx_template_name = "shop/partials/product-grid-fragment.html"
     paginate_by = 12
     allowed_page_sizes = (12, 15, 18, 24, 30, 36)
+    # Only the sorts the page offers; anything else falls back to the default.
+    allowed_orderings = ("-price", "price", "-created_date", "created_date")
+    default_ordering = "-price"
+
+    def get_ordering(self):
+        order_by = self.request.GET.get("order_by")
+        if order_by in self.allowed_orderings:
+            return order_by
+        return self.default_ordering
 
     def get_template_names(self):
         headers = self.request.headers
@@ -64,19 +92,16 @@ class ShopProductListMixin:
     def apply_common_filters(self, queryset):
         if search_q := self.request.GET.get("q"):
             queryset = queryset.filter(title__icontains=search_q)
-        if min_price := self.request.GET.get("min_price"):
+        if (min_price := parse_price(self.request.GET.get("min_price"))) is not None:
             queryset = queryset.filter(price__gte=min_price)
-        if max_price := self.request.GET.get("max_price"):
+        if (max_price := parse_price(self.request.GET.get("max_price"))) is not None:
             queryset = queryset.filter(price__lte=max_price)
-        if order_by := self.request.GET.get("order_by"):
-            try:
-                queryset = queryset.order_by(order_by)
-            except FieldError:
-                pass
-        return queryset
+        # "-id" keeps products with the same price in a fixed order across pages.
+        return queryset.order_by(self.get_ordering(), "-id")
 
     def get_list_context_data(self, context):
         context["total_items"] = context["paginator"].count
+        context["current_ordering"] = self.get_ordering()
         context["wishlist_items"] = (
             WishlistProductModel.objects.filter(user=self.request.user).values_list(
                 "product__id", flat=True
@@ -195,6 +220,12 @@ class ShopProductDetailView(ObjectMetadataMixin, DetailView):
             f"rate_{rate}": round(rates[rate] / len(reviews) * 100, 2) if reviews else 0
             for rate in range(1, 6)
         }
+        context["is_wished"] = (
+            self.request.user.is_authenticated
+            and WishlistProductModel.objects.filter(
+                user=self.request.user, product=product
+            ).exists()
+        )
         items = breadcrumb_for_product(product)
         context["breadcrumb_items"] = items
         context["breadcrumb_json_ld"] = breadcrumb_json_ld(items)

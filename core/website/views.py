@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import CreateView, TemplateView
 
 from core.caching import (
@@ -148,7 +149,17 @@ class SendContactView(CreateView):
 class NewsletterView(CreateView):
     http_method_names = ["post"]
     form_class = NewsLetterForm
-    success_url = "/"
+
+    def get_success_url(self):
+        """Back to the page the form was on, when that page is on this site."""
+        next_url = self.request.POST.get("next", "")
+        if url_has_allowed_host_and_scheme(
+            next_url,
+            allowed_hosts={self.request.get_host()},
+            require_https=self.request.is_secure(),
+        ):
+            return next_url
+        return "/"
 
     def form_valid(self, form):
         # handle successful form submission
@@ -163,4 +174,4 @@ class NewsletterView(CreateView):
         messages.error(
             self.request, "مشکلی در ارسال فرم شما وجود داشت که می دونم برا چی بود!!"
         )
-        return redirect("website:index")
+        return redirect(self.get_success_url())

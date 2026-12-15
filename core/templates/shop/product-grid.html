@@ -28,11 +28,10 @@
             hx-swap="outerHTML"
             hx-push-url="true"
             hx-include="#shopFilterForm">
-            <option value="" {% if not request.GET.order_by %}selected{% endif %}>مرتب‌سازی</option>
-            <option value="-created_date" {% if request.GET.order_by == "-created_date" %}selected{% endif %}>جدیدترین</option>
-            <option value="created_date" {% if request.GET.order_by == "created_date" %}selected{% endif %}>قدیمی‌ترین</option>
-            <option value="-price" {% if request.GET.order_by == "-price" %}selected{% endif %}>گران‌ترین</option>
-            <option value="price" {% if request.GET.order_by == "price" %}selected{% endif %}>ارزان‌ترین</option>
+            <option value="-created_date" {% if current_ordering == "-created_date" %}selected{% endif %}>جدیدترین</option>
+            <option value="created_date" {% if current_ordering == "created_date" %}selected{% endif %}>قدیمی‌ترین</option>
+            <option value="-price" {% if current_ordering == "-price" %}selected{% endif %}>گران‌ترین</option>
+            <option value="price" {% if current_ordering == "price" %}selected{% endif %}>ارزان‌ترین</option>
         </select>
         <p class="shop-mobile-toolbar__count mb-0"><span id="shop-product-count">{{ total_items }} محصول</span></p>
     </div>
@@ -94,11 +93,10 @@
                             hx-swap="outerHTML"
                             hx-push-url="true"
                             hx-include="#shopFilterForm, #page-size-filter">
-                            <option value="" {% if not request.GET.order_by %}selected{% endif %}>مرتب‌سازی</option>
-                            <option value="-created_date" {% if request.GET.order_by == "-created_date" %}selected{% endif %}>جدیدترین</option>
-                            <option value="created_date" {% if request.GET.order_by == "created_date" %}selected{% endif %}>قدیمی‌ترین</option>
-                            <option value="-price" {% if request.GET.order_by == "-price" %}selected{% endif %}>بیشترین قیمت</option>
-                            <option value="price" {% if request.GET.order_by == "price" %}selected{% endif %}>کمترین قیمت</option>
+                                            <option value="-created_date" {% if current_ordering == "-created_date" %}selected{% endif %}>جدیدترین</option>
+                            <option value="created_date" {% if current_ordering == "created_date" %}selected{% endif %}>قدیمی‌ترین</option>
+                            <option value="-price" {% if current_ordering == "-price" %}selected{% endif %}>بیشترین قیمت</option>
+                            <option value="price" {% if current_ordering == "price" %}selected{% endif %}>کمترین قیمت</option>
                         </select>
                         <select class="form-select form-select-sm js-shop-grid-htmx" id="page-size-filter" name="page_size" aria-label="تعداد در صفحه"
                             hx-get="{{ request.path }}"
@@ -130,8 +128,9 @@
                 <span class="text-cap">ثبت نام</span>
                 <h2>اخبار جدید را دریافت کنید</h2>
             </div>
-            <form method="post" action="#">
+            <form method="post" action="{% url 'website:newsletter' %}">
                 {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
                 <div class="input-card input-card-pill input-card-sm border mb-3">
                     <div class="input-card-form">
                         <input class="form-control border-0 me-1" type="text" name="first_name" hidden>

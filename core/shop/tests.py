@@ -13,9 +13,15 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from PIL import Image
 from review.models import ReviewModel, ReviewStatusType
+from website.models import NewsLetter
 
 from shop.image_urls import safe_imagekit_url
-from shop.models import ProductCategoryModel, ProductModel, ProductStatusType
+from shop.models import (
+    ProductCategoryModel,
+    ProductModel,
+    ProductStatusType,
+    WishlistProductModel,
+)
 
 
 class ProductGridHtmxTests(TestCase):
@@ -289,3 +295,91 @@ class ProductCropTests(TestCase):
         response = self.client.get(url)
 
         self.assertNotContains(response, 'id="js-crop-existing"')
+
+
+class ShopListFixesTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create(email="seller@example.com")
+        self.url = reverse("shop:product-grid")
+        for number, price in enumerate((3000, 9000, 1000, 5000)):
+            ProductModel.objects.create(
+                user=self.user,
+                title=f"product {number}",
+                slug=f"product-{number}",
+                description="text",
+                status=ProductStatusType.publish.value,
+                price=price,
+            )
+
+    def prices(self, **params):
+        response = self.client.get(self.url, params)
+        self.assertEqual(response.status_code, 200)
+        return [int(p.price) for p in response.context["object_list"]]
+
+    def test_most_expensive_comes_first_by_default(self):
+        self.assertEqual(self.prices(), [9000, 5000, 3000, 1000])
+
+    def test_default_sort_is_selected_in_the_menu(self):
+        response = self.client.get(self.url)
+
+        self.assertContains(response, '<option value="-price" selected>')
+
+    def test_visitor_can_still_choose_another_sort(self):
+        self.assertEqual(self.prices(order_by="price"), [1000, 3000, 5000, 9000])
+
+    def test_unknown_sort_falls_back_to_the_default(self):
+        for order_by in ("xyz", "user__email", "-user__password"):
+            with self.subTest(order_by=order_by):
+                self.assertEqual(self.prices(order_by=order_by)[0], 9000)
+
+    def test_bad_price_filter_is_ignored_instead_of_failing(self):
+        for value in ("abc", "NaN", "Infinity", "-5"):
+            with self.subTest(value=value):
+                self.assertEqual(len(self.prices(min_price=value)), 4)
+
+    def test_huge_price_is_capped_instead_of_failing(self):
+        self.assertEqual(self.prices(min_price="1e999999"), [])
+        self.assertEqual(len(self.prices(max_price="1e999999")), 4)
+
+    def test_price_filter_accepts_persian_digits_and_commas(self):
+        self.assertEqual(self.prices(min_price="۴٬۰۰۰"), [9000, 5000])
+        self.assertEqual(self.prices(max_price="3,000"), [3000, 1000])
+
+    def test_newsletter_on_product_list_saves_and_returns(self):
+        response = self.client.post(
+            reverse("website:newsletter"),
+            {"email": "fan@example.com", "next": f"{self.url}?page=1"},
+        )
+
+        self.assertRedirects(
+            response, f"{self.url}?page=1", fetch_redirect_response=False
+        )
+        self.assertTrue(NewsLetter.objects.filter(email="fan@example.com").exists())
+
+    def test_newsletter_ignores_links_to_other_sites(self):
+        response = self.client.post(
+            reverse("website:newsletter"),
+            {"email": "fan@example.com", "next": "https://evil.example/"},
+        )
+
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+
+    def test_product_list_form_posts_to_newsletter(self):
+        response = self.client.get(self.url)
+
+        self.assertContains(response, f'action="{reverse("website:newsletter")}"')
+
+    def test_product_page_shows_wishlisted_heart(self):
+        product = ProductModel.objects.get(slug="product-0")
+        WishlistProductModel.objects.create(user=self.user, product=product)
+        self.client.force_login(self.user)
+
+        response = self.client.get(product.get_absolute_url())
+
+        self.assertTrue(response.context["is_wished"])
+        self.assertContains(response, "حذف از علاقه‌مندی‌ها")
+
+    def test_desktop_pages_do_not_call_removed_plugins(self):
+        response = self.client.get(self.url)
+
+        self.assertNotContains(response, "HSHeader")
