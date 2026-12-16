@@ -1,7 +1,7 @@
 from django.test import TestCase
 from django.urls import reverse
 
-from blog.models import Post
+from blog.models import Category, Post, Tag
 
 
 class BlogSearchOrderTests(TestCase):
@@ -43,3 +43,32 @@ class BlogSearchOrderTests(TestCase):
         self.post("seat-live", "x")
 
         self.assertEqual(self.titles("  seat  "), ["seat-live"])
+
+
+class BlogDetailKeywordsTests(TestCase):
+    """Keywords (tags) show after the post text, categories stay under the title."""
+
+    def setUp(self):
+        self.post = Post.objects.create(
+            title="seat-guide", slug="seat-guide",
+            content="<p>BODY-TEXT</p>", status=True,
+        )
+        self.post.category.add(Category.objects.create(name="CAT-NAME"))
+        self.post.tags.add(Tag.objects.create(name="TAG-NAME"))
+
+    def page(self):
+        response = self.client.get(
+            reverse("blog:blog_detail", args=[self.post.slug])
+        )
+        self.assertEqual(response.status_code, 200)
+        return response.content.decode()
+
+    def test_tags_come_after_the_text(self):
+        html = self.page()
+        html = html[html.index("<article"):]  # skip meta tags in <head>
+        self.assertLess(html.index("CAT-NAME"), html.index("BODY-TEXT"))
+        self.assertLess(html.index("BODY-TEXT"), html.index("TAG-NAME"))
+
+    def test_no_tag_box_without_tags(self):
+        self.post.tags.clear()
+        self.assertNotIn("blog-detail-article__tags", self.page())

@@ -89,7 +89,7 @@ def blog_detail_id_redirect(request, post_id):
 def blog_detail(request, slug):
     """نمایش جزئیات یک پست وبلاگ."""
     post = get_object_or_404(
-        Post.objects.prefetch_related("post_images", "category", "author"),
+        Post.objects.prefetch_related("post_images", "category", "tags", "author"),
         slug=slug,
         status=True,
     )

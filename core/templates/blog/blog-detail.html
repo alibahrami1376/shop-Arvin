@@ -52,11 +52,6 @@
                             {{ cat.name }}
                         </a>
                         {% endfor %}
-                        {% for tag in post.tags.all %}
-                        <span class="badge bg-soft-secondary text-secondary me-2 blog-detail-article__chip">
-                            {{ tag.name }}
-                        </span>
-                        {% endfor %}
                     </div>
                 </div>
 
@@ -69,6 +64,17 @@
                 <div class="blog-content mb-5 blog-detail-article__content">
                     {{ post.get_content_html }}
                 </div>
+
+                <!-- Keywords -->
+                {% if post.tags.all %}
+                <div class="mb-5 blog-detail-article__chips blog-detail-article__tags">
+                    {% for tag in post.tags.all %}
+                    <span class="badge bg-soft-secondary text-secondary me-2 blog-detail-article__chip">
+                        {{ tag.name }}
+                    </span>
+                    {% endfor %}
+                </div>
+                {% endif %}
 
                 {% if post.post_images.all %}
                 <div class="mb-5 blog-detail-gallery">
