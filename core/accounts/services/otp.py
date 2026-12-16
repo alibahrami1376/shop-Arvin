@@ -1,5 +1,6 @@
 import ipaddress
 from datetime import timedelta
+from functools import lru_cache
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -11,14 +12,29 @@ from accounts.models import OTPCode
 from accounts.services.sms import MedianaSMS
 
 
+@lru_cache(maxsize=8)
+def _trusted_networks(entries: tuple) -> tuple:
+    networks = []
+    for entry in entries:
+        try:
+            networks.append(ipaddress.ip_network(entry.strip(), strict=False))
+        except ValueError:
+            continue
+    return tuple(networks)
+
+
 def get_client_ip(request) -> str | None:
     """
     The visitor's public IP, or None when it can't be told.
 
     Proxies append the address they received from to X-Forwarded-For, so
-    reading from the right and skipping private (proxy) addresses finds the
-    real visitor; anything a visitor writes into the header sits further left.
+    reading from the right and skipping private (proxy) addresses and CDN
+    edges (settings.TRUSTED_PROXY_NETWORKS) finds the real visitor; anything
+    a visitor writes into the header sits further left.
     """
+    trusted = _trusted_networks(
+        tuple(getattr(settings, "TRUSTED_PROXY_NETWORKS", ()) or ())
+    )
     forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
     candidates = [part.strip() for part in forwarded.split(",")][::-1]
     candidates.insert(0, request.META.get("REMOTE_ADDR", ""))
@@ -27,8 +43,11 @@ def get_client_ip(request) -> str | None:
             address = ipaddress.ip_address(candidate)
         except ValueError:
             continue
-        if address.is_global:
-            return str(address)
+        if not address.is_global:
+            continue
+        if any(address in network for network in trusted):
+            continue
+        return str(address)
     return None
 
 

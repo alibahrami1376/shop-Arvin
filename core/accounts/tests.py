@@ -259,6 +259,38 @@ class ClientIpTests(TestCase):
     def test_only_private_addresses_gives_none(self):
         self.assertIsNone(self.ip("10.0.0.2", "garbage, 192.168.1.4"))
 
+    # Behind ArvanCloud the request reaches us from one of its edge servers.
+    ARVAN_EDGE = "185.143.233.10"
+
+    def test_visitor_behind_arvan(self):
+        self.assertEqual(
+            self.ip("10.0.0.2", f"5.6.7.8, {self.ARVAN_EDGE}, 10.0.0.9"), "5.6.7.8"
+        )
+
+    def test_fake_entries_before_arvan_are_ignored(self):
+        self.assertEqual(
+            self.ip("10.0.0.2", f"1.1.1.1, 5.6.7.8, {self.ARVAN_EDGE}"), "5.6.7.8"
+        )
+
+    def test_only_arvan_address_gives_none(self):
+        self.assertIsNone(self.ip("10.0.0.2", self.ARVAN_EDGE))
+
+    def test_trusted_list_can_be_turned_off(self):
+        with override_settings(TRUSTED_PROXY_NETWORKS=[]):
+            self.assertEqual(
+                self.ip("10.0.0.2", f"5.6.7.8, {self.ARVAN_EDGE}"), self.ARVAN_EDGE
+            )
+
+    def test_every_arvan_range_is_skipped(self):
+        import ipaddress
+
+        from django.conf import settings
+
+        for net in settings.TRUSTED_PROXY_NETWORKS:
+            edge = str(next(ipaddress.ip_network(net).hosts()))
+            with self.subTest(edge=edge):
+                self.assertEqual(self.ip("10.0.0.2", f"5.6.7.8, {edge}"), "5.6.7.8")
+
     def test_send_view_stores_the_visitor_ip(self):
         with patch("accounts.views.OTPService") as service:
             service.return_value.create_and_send.return_value = (None, "x")
