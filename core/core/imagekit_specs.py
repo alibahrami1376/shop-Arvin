@@ -101,6 +101,8 @@ def blog_hero_image(source="image"):
 # shape are cropped from the centre to fit.
 BANNER_SIZE = (1920, 800)
 BANNER_MOBILE_SIZE = (824, 343)
+# Laptops (1280-1536px wide) get this middle size instead of the full 1920.
+BANNER_LAPTOP_SIZE = (1440, 600)
 
 
 def site_logo_small_image(source="logo"):
@@ -118,6 +120,16 @@ def banner_display_image(source="image"):
     return ImageSpecField(
         source=source,
         processors=[ResizeToFill(*BANNER_SIZE)],
+        format="WEBP",
+        options={"quality": 72},
+    )
+
+
+def banner_display_image_laptop(source="image"):
+    """Laptop banner — same 12:5 frame at 1440w, between mobile and full size."""
+    return ImageSpecField(
+        source=source,
+        processors=[ResizeToFill(*BANNER_LAPTOP_SIZE)],
         format="WEBP",
         options={"quality": 72},
     )

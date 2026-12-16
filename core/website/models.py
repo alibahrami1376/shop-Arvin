@@ -6,6 +6,7 @@ from shop.image_urls import safe_imagekit_url
 
 from core.imagekit_specs import (
     banner_display_image,
+    banner_display_image_laptop,
     banner_display_image_mobile,
     site_logo_small_image,
 )
@@ -94,6 +95,7 @@ class HomeBanner(models.Model):
         help_text="فرمت‌های JPG، PNG، WEBP و GIF",
     )
     image_display = banner_display_image("image")
+    image_display_laptop = banner_display_image_laptop("image")
     image_display_mobile = banner_display_image_mobile("image")
     image_alt = models.CharField(
         max_length=200, blank=True, verbose_name="متن alt تصویر"
@@ -149,6 +151,18 @@ class HomeBanner(models.Model):
             except Exception:
                 return ""
         return safe_imagekit_url(self, "image_display", "image")
+
+    @property
+    def image_display_laptop_url(self):
+        """Laptop-sized WebP (~1440w); GIF stays original."""
+        if not self.image:
+            return ""
+        if self.is_gif:
+            try:
+                return self.image.url
+            except Exception:
+                return ""
+        return safe_imagekit_url(self, "image_display_laptop", "image")
 
     @property
     def image_display_mobile_url(self):

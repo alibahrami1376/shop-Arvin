@@ -152,6 +152,37 @@
             });
         }
 
+        // Banners 2+ come with data-banner-src instead of src, so only the
+        // first one competes with the page. Load the shown banner and the
+        // next one: the next after the page has loaded, then on every change.
+        function loadBannerImage(swiper, slide) {
+            var img = slide && slide.querySelector('.home-banner-slide__img');
+            if (!img || !img.dataset.bannerSrc) return;
+            img.addEventListener('load', function () { swiper.update(); }, { once: true });
+            img.loading = 'eager';
+            if (img.dataset.bannerSrcset) {
+                img.setAttribute('srcset', img.dataset.bannerSrcset);
+                delete img.dataset.bannerSrcset;
+            }
+            img.setAttribute('src', img.dataset.bannerSrc);
+            delete img.dataset.bannerSrc;
+        }
+
+        function loadNearbyBanners(swiper) {
+            var slides = swiper.slides;
+            if (!slides || !slides.length) return;
+            loadBannerImage(swiper, slides[swiper.activeIndex]);
+            loadBannerImage(swiper, slides[(swiper.activeIndex + 1) % slides.length]);
+        }
+
+        function whenPageLoaded(fn) {
+            if (document.readyState === 'complete') {
+                fn();
+            } else {
+                window.addEventListener('load', fn, { once: true });
+            }
+        }
+
         function bindBannerImageRefresh(swiper) {
             swiper.el.querySelectorAll('.home-banner-slide__img').forEach(function (img) {
                 function refresh() {
@@ -188,7 +219,9 @@
                     swiper.update();
                     prioritizeActiveBannerImage(swiper.el);
                     bindBannerImageRefresh(swiper);
+                    whenPageLoaded(function () { loadNearbyBanners(swiper); });
                 },
+                slideChange: loadNearbyBanners,
             },
         });
 {% else %}
@@ -220,7 +253,9 @@
                 init: function (swiper) {
                     prioritizeActiveBannerImage(swiper.el);
                     bindBannerImageRefresh(swiper);
+                    whenPageLoaded(function () { loadNearbyBanners(swiper); });
                 },
+                slideChange: loadNearbyBanners,
             },
         });
 {% endif %}

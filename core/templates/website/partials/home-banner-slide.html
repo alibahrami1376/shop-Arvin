@@ -10,10 +10,11 @@
     <article class="home-banner-slide{% if not banner.subtitle and not banner.button_text %} home-banner-slide--full{% endif %}" style="background: {{ banner.background_gradient }};">
         <div class="home-banner-slide__media">
             <img
-                src="{% if is_mobile_site %}{{ banner.image_display_mobile_url|default:banner.image_display_url }}{% else %}{{ banner.image_display_url }}{% endif %}"
-                {% if not banner.is_gif and banner.image_display_mobile_url and banner.image_display_url %}
-                srcset="{{ banner.image_display_mobile_url }} 824w, {{ banner.image_display_url }} 1920w"
-                sizes="{% if is_mobile_site %}100vw{% else %}(max-width: 768px) 100vw, 1200px{% endif %}"
+                {% comment %}Only the first banner loads with the page; the slider script fills in data-banner-* for the others just before their turn.{% endcomment %}
+                {% if not is_first %}data-banner-{% endif %}src="{% if is_mobile_site %}{{ banner.image_display_mobile_url|default:banner.image_display_url }}{% else %}{{ banner.image_display_url }}{% endif %}"
+                {% if not banner.is_gif and banner.image_display_mobile_url and banner.image_display_laptop_url and banner.image_display_url %}
+                {% if not is_first %}data-banner-{% endif %}srcset="{{ banner.image_display_mobile_url }} 824w, {{ banner.image_display_laptop_url }} 1440w{% if not is_mobile_site %}, {{ banner.image_display_url }} 1920w{% endif %}"
+                sizes="100vw"
                 {% endif %}
                 alt="{{ banner.image_alt|default:banner.title }}"
                 class="home-banner-slide__img"

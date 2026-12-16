@@ -133,11 +133,11 @@
     font-display: swap;
 }
 
-/* هدر سایت (نوار بالا) — Vazir v16.1.0 Bold (woff2 first) */
+/* هدر سایت (نوار بالا) — همان فایل Bold بقیه‌ی سایت، تا فونت دوبار دانلود نشود */
 @font-face {
     font-family: 'VazirHeader';
-    src: url('../fonts/vazir-font-v16.1.0/Vazir-Bold.woff2') format('woff2'),
-         url('../fonts/vazir-font-v16.1.0/Vazir-Bold.woff') format('woff');
+    src: url('../fonts/vazir/Vazir-Bold-FD.woff2') format('woff2'),
+         url('../fonts/vazir/Vazir-Bold-FD.woff') format('woff');
     font-weight: 700;
     font-style: normal;
     font-display: swap;
