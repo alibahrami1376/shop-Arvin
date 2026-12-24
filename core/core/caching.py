@@ -21,6 +21,9 @@ KEY_HOME_LATEST_POSTS = "home_latest_posts"
 TTL_SETTINGS = 300  # ~5 min — branding, nav, FAQ, legal
 TTL_HOME = 90  # ~1.5 min — home product/post fragments
 
+# Seat bases live in categories titled «پایه …»; the home "newest" strip skips them.
+SEAT_BASE_CATEGORY_PREFIX = "پایه"
+
 
 def home_banners_key(device: str) -> str:
     return f"home_banners:{device}"
@@ -157,6 +160,7 @@ def get_home_newest_products():
     def _load():
         return list(
             ProductModel.objects.filter(status=ProductStatusType.publish.value)
+            .exclude(category__title__startswith=SEAT_BASE_CATEGORY_PREFIX)
             .prefetch_related("category")
             .order_by("-created_date")[:4]
         )
